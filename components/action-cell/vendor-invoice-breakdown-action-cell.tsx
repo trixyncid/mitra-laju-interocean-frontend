@@ -17,10 +17,11 @@ export default function VendorInvoiceBreakdownActionCell({
 }: {
   row: Pick<Row<VendorInvoiceBreakdownListItem>, "original">
 }) {
-  const { canWrite, canView } = usePermissions()
+  const { can, canView } = usePermissions()
   const line = row.original
   const deleteBreakdown = useDeleteVendorInvoiceBreakdown(line.vendorInvoiceId)
-  const canEdit = canWrite("vendor-invoices")
+  // Changing or removing a line edits the invoice (that is what the API checks).
+  const canEdit = can("VENDOR_INVOICE", "edit")
   const invoiceNumber = line.vendorInvoice.vendorInvoiceNumber
   const name = `${line.productDescription} · ${invoiceNumber}`
 

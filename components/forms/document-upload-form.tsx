@@ -44,11 +44,17 @@ export default function DocumentUploadForm({
   attachmentName,
   document,
   mode,
+  hideEdit = false,
+  hideDelete = false,
 }: DocumentOwner & {
   id?: string | undefined
   attachmentName: string | undefined
   document: File | undefined
   mode: "create" | "edit"
+  /** Hide the rename button (the role may only delete). */
+  hideEdit?: boolean
+  /** Hide the delete button (the role may only edit). */
+  hideDelete?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -164,18 +170,20 @@ export default function DocumentUploadForm({
           if (!next) form.reset()
         }}
       >
-        <DialogTrigger asChild>
-          {mode === "create" ? (
-            <Button variant="outline" size="sm">
-              <IconPlus className="size-4 text-muted-foreground" />
-              Upload
-            </Button>
-          ) : (
-            <Button variant="outline" size="icon">
-              <IconPencil className="size-4 text-muted-foreground" />
-            </Button>
-          )}
-        </DialogTrigger>
+        {mode === "edit" && hideEdit ? null : (
+          <DialogTrigger asChild>
+            {mode === "create" ? (
+              <Button variant="outline" size="sm">
+                <IconPlus className="size-4 text-muted-foreground" />
+                Upload
+              </Button>
+            ) : (
+              <Button variant="outline" size="icon">
+                <IconPencil className="size-4 text-muted-foreground" />
+              </Button>
+            )}
+          </DialogTrigger>
+        )}
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
@@ -259,7 +267,7 @@ export default function DocumentUploadForm({
         </DialogContent>
       </Dialog>
 
-      {mode === "edit" ? (
+      {mode === "edit" && !hideDelete ? (
         <Dialog
           open={deleteOpen}
           onOpenChange={(next) => {

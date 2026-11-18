@@ -44,10 +44,19 @@ export function ShipmentSalesAction({
   size?: "default" | "sm"
 }) {
   const router = useRouter()
-  const { can } = usePermissions()
+  const { can, canReadData } = usePermissions()
 
   if (shipment.sales) {
-    if (!can("SALES", "view")) return null
+    if (!can("SALES", "view")) {
+      // "Data only" on Sales: show which job it is, without a link to the page.
+      if (!canReadData("SALES")) return null
+      return (
+        <span className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm text-muted-foreground">
+          <IconReceipt className="size-4" />
+          {shipment.sales.salesNumber}
+        </span>
+      )
+    }
     return (
       <Button asChild variant="outline" size={size}>
         <Link href={`/dashboard/sales/${shipment.sales.id}`}>

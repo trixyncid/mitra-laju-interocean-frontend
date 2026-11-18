@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client"
+import type { CustomerDetail } from "@/lib/types/entity-details"
 import type {
   CustomerInvoice,
   CustomerInvoiceInput,
@@ -105,6 +106,9 @@ export const customerInvoiceService = {
     return apiClient.get<CustomerInvoiceFacet[]>(`/customer-invoices/facets?${query.toString()}`)
   },
   getById: async (id: string): Promise<CustomerInvoice> => apiClient.get<CustomerInvoice>(`/customer-invoices/${id}`),
+  /** Name, NPWP and addresses to print on an invoice; works without access to the customers page. */
+  customerBillTo: async (customerId: string) =>
+    apiClient.get<CustomerDetail>(`/customer-invoices/bill-to/${customerId}`),
   nextNumber: async (salesId: string, type: CustomerInvoiceType) =>
     apiClient.get<{ salesNumber: string; customerInvoiceNumber: string }>(
       `/customer-invoices/next-number?${new URLSearchParams({ salesId, customerInvoiceType: type }).toString()}`

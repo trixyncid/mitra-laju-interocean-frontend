@@ -22,21 +22,26 @@ import { useDeleteCustomer } from "@/hooks/use-customers"
 import { usePermissions } from "@/hooks/use-permissions"
 
 export default function CustomerActionCell({ row }: { row: Row<Customer> }) {
-  const { canWrite } = usePermissions()
+  const { can } = usePermissions()
   const deleteCustomer = useDeleteCustomer()
   const [open, setOpen] = useState(false)
 
-  if (!canWrite("masterData")) return null
+  const canEdit = can("CUSTOMER", "edit")
+  const canDelete = can("CUSTOMER", "delete")
+  if (!canEdit && !canDelete) return null
 
   const customerId = row.original.id
 
   return (
     <div className="flex items-center gap-x-2">
-      <Button variant="outline" size="icon" asChild>
-        <Link href={`/dashboard/customers/${customerId}`}>
-          <IconPencil />
-        </Link>
-      </Button>
+      {canEdit ? (
+        <Button variant="outline" size="icon" asChild>
+          <Link href={`/dashboard/customers/${customerId}`}>
+            <IconPencil />
+          </Link>
+        </Button>
+      ) : null}
+      {canDelete ? (
       <Dialog
         open={open}
         onOpenChange={(next) => {
@@ -74,6 +79,7 @@ export default function CustomerActionCell({ row }: { row: Row<Customer> }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      ) : null}
     </div>
   )
 }

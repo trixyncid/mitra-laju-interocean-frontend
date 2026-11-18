@@ -13,15 +13,14 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
-import { useCustomerById } from "@/hooks/use-customers"
-import { useCustomerInvoice } from "@/hooks/use-customer-invoices"
+import { useCustomerBillTo, useCustomerInvoice } from "@/hooks/use-customer-invoices"
 import { vendorInvoiceLineGross } from "@/lib/utils"
 
 export default function CustomerInvoicePrintPage({ params }: { params: Promise<{ invoiceId: string }> }) {
   const { invoiceId } = use(params)
   const { data: invoice, isLoading, error } = useCustomerInvoice(invoiceId)
   const customerId = invoice?.sales.customer?.id ?? ""
-  const { data: customer } = useCustomerById(customerId)
+  const { data: customer } = useCustomerBillTo(customerId)
 
   // Every selling on the invoice is printed unless it is unticked here.
   const [excluded, setExcluded] = useState<Set<string>>(() => new Set())

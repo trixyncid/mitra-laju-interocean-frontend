@@ -7,6 +7,7 @@ import { SupportedByTrixync } from "@/components/brand/trixync-mark"
 import { LoginForm } from "@/components/forms/login-form"
 import { useGuestOnly } from "@/hooks/use-auth-redirect"
 import { Button } from "@/components/ui/button"
+import mliMark from "@/public/brand/mli-mark.png"
 import backgroundImage from "@/public/images/login-background.png"
 
 const easeOut = [0.22, 1, 0.36, 1] as const
@@ -14,26 +15,7 @@ const easeOut = [0.22, 1, 0.36, 1] as const
 function Brand() {
   return (
     <div className="flex items-center gap-3">
-      <span className="flex size-10 items-center justify-center rounded-full brand-fill">
-        <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
-          <path
-            d="M3 15.5c2 0 2-1.5 4.5-1.5S9.5 15.5 12 15.5s2.5-1.5 4.5-1.5 2.5 1.5 4.5 1.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-          <path
-            d="M3 19.5c2 0 2-1.5 4.5-1.5S9.5 19.5 12 19.5s2.5-1.5 4.5-1.5 2.5 1.5 4.5 1.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            opacity="0.55"
-          />
-          <path d="M7 11.5 12 4l5 7.5H7Z" fill="currentColor" />
-        </svg>
-      </span>
+      <Image src={mliMark} alt="Mitra Laju Interocean" priority className="h-10 w-auto shrink-0" />
       <span className="flex flex-col leading-none">
         <span className="text-[17px] font-semibold tracking-[-0.02em] text-foreground">
           Mitra Laju

@@ -94,7 +94,7 @@ function CustomerInvoicesContent() {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const { can } = usePermissions()
+  const { can, canPick } = usePermissions()
   const state = usePersistedTableState("customer-invoices")
   const { applied, setApplied, isRestored } = state
   const [savedView, saveView] = usePersistedChoice<ViewMode>("mli:customer-invoices:view", ["split", "table"], "table")
@@ -116,7 +116,7 @@ function CustomerInvoicesContent() {
           <div className="flex flex-wrap items-center gap-2">
             <ViewToggle view={view} onChange={setView} />
             {/* Picking the job to bill needs the sales list. */}
-            {can("CUSTOMER_INVOICE", "create") && can("SALES", "view") ? (
+            {can("CUSTOMER_INVOICE", "create") && canPick("SALES") ? (
               <CustomerInvoiceFormDialog
                 mode="create"
                 onSaved={(invoice) =>

@@ -14,7 +14,7 @@ import {
     DashboardPageCard,
     DashboardPageHeader,
 } from "@/components/layout/dashboard-page"
-import { PermissionGate } from "@/components/permission-gate"
+import { ActionGate } from "@/components/write-gates"
 import { DataTableToolbar } from "@/components/data-table-toolbar"
 import { PortAtlas } from "@/components/reference/port-atlas"
 import { ReferenceEmpty } from "@/components/reference/reference-empty"
@@ -62,9 +62,9 @@ export default function PortMasterDataPage() {
                 title="Port atlas"
                 description="Every port you ship from or to, grouped by country. Ports that are not in use stay in old shipments but cannot be chosen for new ones."
                 action={
-                    <PermissionGate resource="masterData" write>
+                    <ActionGate module="PORT" action="create">
                         <PortForm mode="create" portName={undefined} portCountry={undefined} isActive={true} id={undefined} />
-                    </PermissionGate>
+                    </ActionGate>
                 }
             />
             <DashboardPageCard>

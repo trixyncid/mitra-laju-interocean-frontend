@@ -40,18 +40,19 @@ function RankingList({
       ) : (
         <ol className="space-y-3.5">
           {rows.map((row, index) => {
+            const nameClass = "line-clamp-2 break-words font-medium leading-snug text-foreground"
             const name = canNavigate ? (
-              <Link href={row.href} className="truncate font-medium text-foreground hover:underline">
+              <Link href={row.href} className={cn(nameClass, "hover:underline")}>
                 {row.name}
               </Link>
             ) : (
-              <span className="truncate font-medium text-foreground">{row.name}</span>
+              <span className={nameClass}>{row.name}</span>
             )
             return (
-              <li key={row.id} className="flex items-center gap-3">
+              <li key={row.id} className="flex items-start gap-3">
                 <span
                   className={cn(
-                    "flex size-10 shrink-0 items-center justify-center rounded-full text-xs font-medium",
+                    "flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-medium",
                     index === 0 ? "brand-fill" : "bg-muted text-foreground"
                   )}
                   aria-label={`Rank ${index + 1}`}
@@ -59,11 +60,11 @@ function RankingList({
                   {getInitialContactName(row.name).slice(0, 2)}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-3 text-sm">
-                    <span className="flex min-w-0 items-baseline gap-1.5" title={row.name}>
+                  <div className="flex items-start justify-between gap-3 text-sm">
+                    <div className="min-w-0 flex-1" title={row.name}>
                       {name}
-                      <span className="shrink-0 text-xs text-muted-foreground">{row.code}</span>
-                    </span>
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">{row.code}</p>
+                    </div>
                     <span className="shrink-0 font-medium tabular-nums text-foreground" title={row.title}>
                       {row.display}
                     </span>

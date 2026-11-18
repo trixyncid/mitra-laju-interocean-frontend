@@ -35,7 +35,7 @@ import {
   DashboardPageCard,
   DashboardPageHeader,
 } from "@/components/layout/dashboard-page"
-import { PermissionGate } from "@/components/permission-gate"
+import { ActionGate } from "@/components/write-gates"
 
 type ShipmentTypeFilter = "all" | "EXPORT" | "IMPORT" | "DOMESTIC"
 const VIEWS = ["cards", "table"] as const
@@ -115,14 +115,14 @@ export default function CustomerMasterDataPage() {
                 { value: "table", label: "Table", icon: IconTable },
               ]}
             />
-            <PermissionGate resource="masterData" write>
+            <ActionGate module="CUSTOMER" action="create">
               <Button asChild>
                 <Link href="/dashboard/customers/new">
                   <IconPlus className="size-4" />
                   Add customer
                 </Link>
               </Button>
-            </PermissionGate>
+            </ActionGate>
           </div>
         }
       />

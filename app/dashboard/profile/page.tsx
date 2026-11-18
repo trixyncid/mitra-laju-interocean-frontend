@@ -170,7 +170,7 @@ export default function ProfilePage() {
             id="password"
             icon={IconLock}
             title="Password"
-            text="Type your current password first, then choose a new one of at least 8 characters."
+            text="Type your current password first, then choose a new one of at least 12 characters."
           >
             <div className="grid gap-8 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
               <ProfilePasswordForm user={user} />

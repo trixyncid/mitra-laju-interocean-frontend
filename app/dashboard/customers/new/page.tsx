@@ -53,7 +53,7 @@ export default function NewCustomerPage() {
   ]
 
   return (
-    <PermissionGate resource="masterData" write>
+    <PermissionGate module="CUSTOMER" action="create">
       <DashboardPage atmosphere>
         <DashboardPageHeader
           title="Add a customer"

@@ -54,7 +54,7 @@ export default function NewVendorPage() {
   ]
 
   return (
-    <PermissionGate resource="masterData" write>
+    <PermissionGate module="VENDOR" action="create">
       <DashboardPage atmosphere>
         <DashboardPageHeader
           title="Add a vendor"

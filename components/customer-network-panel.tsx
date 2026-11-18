@@ -29,6 +29,7 @@ import CustomerContactForm from "@/components/forms/customer-contact-form"
 import CustomerLocationForm from "@/components/forms/customer-location-form"
 import CustomerShipperForm from "@/components/forms/customer-shipper-form"
 import { MasterDataWriteGate } from "@/components/write-gates"
+import { usePermissions } from "@/hooks/use-permissions"
 import { glassInset, tableSearchInput } from "@/lib/design"
 import { cn, localDate, getInitialContactName } from "@/lib/utils"
 import { toWhatsAppUrl } from "@/lib/whatsapp"
@@ -170,6 +171,9 @@ function ContactRow({
   shipperId: string
   locationId: string
 }) {
+  const { can } = usePermissions()
+  const canEdit = can("CUSTOMER", "edit")
+  const canDelete = can("CUSTOMER", "delete")
   const whatsappUrl = toWhatsAppUrl(contact.phoneNumber)
 
   return (
@@ -211,8 +215,10 @@ function ContactRow({
             </Link>
           </Button>
         ) : null}
-        <MasterDataWriteGate>
+        {canEdit || canDelete ? (
           <CustomerContactForm
+            trigger={canEdit ? undefined : null}
+            hideDelete={!canDelete}
             mode="edit"
             id={contact.id}
             contactName={contact.contactName}
@@ -223,7 +229,7 @@ function ContactRow({
             isActive={contact.isActive}
             locationId={locationId}
           />
-        </MasterDataWriteGate>
+        ) : null}
       </div>
     </li>
   )
@@ -238,6 +244,10 @@ function LocationSection({
   customerId: string
   shipperId: string
 }) {
+  const { can } = usePermissions()
+  const canCreate = can("CUSTOMER", "create")
+  const canEdit = can("CUSTOMER", "edit")
+  const canDelete = can("CUSTOMER", "delete")
   const contacts = Array.isArray(location.customerContacts) ? location.customerContacts : []
   const secondaryAddress = formatAddress(location)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -268,18 +278,21 @@ function LocationSection({
           </p>
         </div>
 
-        <MasterDataWriteGate>
           <div className="flex shrink-0 items-center gap-2 self-end sm:self-start">
-            <CustomerContactForm
-              mode="create"
-              contactName={undefined}
-              customerId={customerId}
-              shipperId={shipperId}
-              phoneNumber={undefined}
-              email={undefined}
-              isActive={undefined}
-              locationId={location.id}
-            />
+            {canCreate ? (
+              <CustomerContactForm
+                mode="create"
+                contactName={undefined}
+                customerId={customerId}
+                shipperId={shipperId}
+                phoneNumber={undefined}
+                email={undefined}
+                isActive={undefined}
+                locationId={location.id}
+              />
+            ) : null}
+            {canEdit || canDelete ? (
+              <>
             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon-sm" aria-label="Location actions">
@@ -287,24 +300,28 @@ function LocationSection({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onSelect={() => {
-                    setMenuOpen(false)
-                    openDialogAfterMenu(() => setEditOpen(true))
-                  }}
-                >
-                  Edit location
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onSelect={() => {
-                    setMenuOpen(false)
-                    openDialogAfterMenu(() => setDeleteOpen(true))
-                  }}
-                >
-                  Delete location
-                </DropdownMenuItem>
+                {canEdit ? (
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setMenuOpen(false)
+                      openDialogAfterMenu(() => setEditOpen(true))
+                    }}
+                  >
+                    Edit location
+                  </DropdownMenuItem>
+                ) : null}
+                {canEdit && canDelete ? <DropdownMenuSeparator /> : null}
+                {canDelete ? (
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => {
+                      setMenuOpen(false)
+                      openDialogAfterMenu(() => setDeleteOpen(true))
+                    }}
+                  >
+                    Delete location
+                  </DropdownMenuItem>
+                ) : null}
               </DropdownMenuContent>
             </DropdownMenu>
             <CustomerLocationForm
@@ -326,8 +343,9 @@ function LocationSection({
               deleteOpen={deleteOpen}
               onDeleteOpenChange={setDeleteOpen}
             />
+              </>
+            ) : null}
           </div>
-        </MasterDataWriteGate>
       </div>
 
       <div>
@@ -345,7 +363,7 @@ function LocationSection({
             description="Add someone at this place so your team knows who to call."
             className="rounded-xl surface-inset py-8"
             action={
-              <MasterDataWriteGate>
+              <MasterDataWriteGate module="CUSTOMER" action="create">
                 <CustomerContactForm
                   mode="create"
                   contactName={undefined}
@@ -441,6 +459,10 @@ function ShipperDetail({
   customerId: string
   onBack?: () => void
 }) {
+  const { can } = usePermissions()
+  const canCreate = can("CUSTOMER", "create")
+  const canEdit = can("CUSTOMER", "edit")
+  const canDelete = can("CUSTOMER", "delete")
   const locations = Array.isArray(shipper.customerLocations) ? shipper.customerLocations : []
   const [menuOpen, setMenuOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
@@ -493,21 +515,24 @@ function ShipperDetail({
           </div>
         </div>
 
-        <MasterDataWriteGate>
           <div className="flex shrink-0 items-center gap-2">
-            <CustomerLocationForm
-              mode="create"
-              id={undefined}
-              customerId={customerId}
-              shipperId={shipper.id}
-              addressLine1={undefined}
-              addressLine2={undefined}
-              addressLine3={undefined}
-              city={undefined}
-              province={undefined}
-              country={undefined}
-              postalCode={undefined}
-            />
+            {canCreate ? (
+              <CustomerLocationForm
+                mode="create"
+                id={undefined}
+                customerId={customerId}
+                shipperId={shipper.id}
+                addressLine1={undefined}
+                addressLine2={undefined}
+                addressLine3={undefined}
+                city={undefined}
+                province={undefined}
+                country={undefined}
+                postalCode={undefined}
+              />
+            ) : null}
+            {canEdit || canDelete ? (
+              <>
             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon-sm" aria-label="Shipper actions">
@@ -515,24 +540,28 @@ function ShipperDetail({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onSelect={() => {
-                    setMenuOpen(false)
-                    openDialogAfterMenu(() => setEditOpen(true))
-                  }}
-                >
-                  Edit shipper
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onSelect={() => {
-                    setMenuOpen(false)
-                    openDialogAfterMenu(() => setDeleteOpen(true))
-                  }}
-                >
-                  Delete shipper
-                </DropdownMenuItem>
+                {canEdit ? (
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setMenuOpen(false)
+                      openDialogAfterMenu(() => setEditOpen(true))
+                    }}
+                  >
+                    Edit shipper
+                  </DropdownMenuItem>
+                ) : null}
+                {canEdit && canDelete ? <DropdownMenuSeparator /> : null}
+                {canDelete ? (
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => {
+                      setMenuOpen(false)
+                      openDialogAfterMenu(() => setDeleteOpen(true))
+                    }}
+                  >
+                    Delete shipper
+                  </DropdownMenuItem>
+                ) : null}
               </DropdownMenuContent>
             </DropdownMenu>
             <CustomerShipperForm
@@ -550,8 +579,9 @@ function ShipperDetail({
               deleteOpen={deleteOpen}
               onDeleteOpenChange={setDeleteOpen}
             />
+              </>
+            ) : null}
           </div>
-        </MasterDataWriteGate>
       </div>
 
       <div>
@@ -561,7 +591,7 @@ function ShipperDetail({
             title="No locations"
             description="Add an office or warehouse for this shipper."
             action={
-              <MasterDataWriteGate>
+              <MasterDataWriteGate module="CUSTOMER" action="create">
                 <CustomerLocationForm
                   mode="create"
                   id={undefined}
@@ -659,7 +689,7 @@ export function CustomerNetworkPanel({
             description="Add a shipper to start organizing locations and contacts for this customer."
             className={cn(glassInset, "py-14")}
             action={
-              <MasterDataWriteGate>
+              <MasterDataWriteGate module="CUSTOMER" action="create">
                 <CustomerShipperForm
                   mode="create"
                   id={undefined}
@@ -686,7 +716,7 @@ export function CustomerNetworkPanel({
               <p className="text-xs font-semibold tracking-[0.05em] text-muted-foreground uppercase">
                 Shippers
               </p>
-              <MasterDataWriteGate>
+              <MasterDataWriteGate module="CUSTOMER" action="create">
                 <CustomerShipperForm
                   mode="create"
                   id={undefined}

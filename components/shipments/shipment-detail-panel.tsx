@@ -154,7 +154,7 @@ export function ShipmentDetailPanel({
 }) {
   const { data, isLoading, error } = useShipmentById(shipmentId)
   const updateShipment = useUpdateShipment()
-  const { canWrite, canWriteShipmentType } = usePermissions()
+  const { can, canWriteShipmentType, allowedShipmentTypes } = usePermissions()
   const [tab, setTab] = useState("overview")
 
   if (isLoading) return <div className={className}><PanelSkeleton /></div>
@@ -173,7 +173,17 @@ export function ShipmentDetailPanel({
   const containers: ShipmentOperationalContainer[] = op?.shipmentOperationalContainers ?? []
   const attachments = data.shipmentOperationalAttachments ?? []
   const sellings = data.sellings ?? []
-  const canEdit = op?.shipmentType ? canWriteShipmentType(op.shipmentType) : canWrite("shipments")
+  // Each control checks the action it performs. Untyped shipments are only
+  // writable by roles not limited to some shipment types (as on the server).
+  const typedOr = (action: "edit" | "delete") =>
+    op?.shipmentType
+      ? canWriteShipmentType(op.shipmentType, action)
+      : can("SHIPMENT", action) && allowedShipmentTypes === "all"
+  const canEdit = typedOr("edit")
+  const canDelete = typedOr("delete")
+  const canAddOperational = can("SHIPMENT", "create")
+  const canEditRows = op?.shipmentType ? canWriteShipmentType(op.shipmentType, "edit") : false
+  const canDeleteRows = op?.shipmentType ? canWriteShipmentType(op.shipmentType, "delete") : false
 
   const operationalForm = (mode: "create" | "edit") =>
     mode === "edit" && op ? (
@@ -222,7 +232,7 @@ export function ShipmentDetailPanel({
     )
 
   const addContainer = op ? (
-    <PermissionGate resource="shipments" write shipmentType={op.shipmentType}>
+    <PermissionGate resource="shipments" action="create" shipmentType={op.shipmentType} fallback={null}>
       <ShipmentContainerForm
         mode="create"
         containerNumber={undefined}
@@ -237,7 +247,7 @@ export function ShipmentDetailPanel({
   ) : null
 
   const uploadDocument = op ? (
-    <PermissionGate resource="shipments" write shipmentType={op.shipmentType}>
+    <PermissionGate resource="shipments" action="create" shipmentType={op.shipmentType} fallback={null}>
       <DocumentUploadForm mode="create" shipmentId={data.id} id={undefined} attachmentName={undefined} document={undefined} />
     </PermissionGate>
   ) : null
@@ -270,7 +280,7 @@ export function ShipmentDetailPanel({
                 <IconArrowUpRight />
               </Link>
             </Button>
-            {canEdit ? (
+            {canDelete ? (
               <ShipmentDeleteButton shipmentId={data.id} onDeleted={onDeleted} />
             ) : null}
             {onClose ? (
@@ -310,7 +320,7 @@ export function ShipmentDetailPanel({
           <EmptyNote
             icon={IconRoute}
             text="Operational details haven't been set up. Add the route, vessel and booking to start tracking this shipment."
-            action={canEdit ? operationalForm("create") : null}
+            action={canAddOperational ? operationalForm("create") : null}
           />
         </div>
       ) : (
@@ -419,9 +429,11 @@ export function ShipmentDetailPanel({
                               .join(" ") || "Size/type not set"}
                           </p>
                         </div>
-                        <PermissionGate resource="shipments" write shipmentType={op.shipmentType}>
+                        {canEditRows || canDeleteRows ? (
                           <ShipmentContainerForm
                             mode="edit"
+                            hideEdit={!canEditRows}
+                            hideDelete={!canDeleteRows}
                             containerNumber={container.containerNumber ?? undefined}
                             sealNumber={container.sealNumber ?? undefined}
                             containerSizeId={container.containerSizeId ?? container.containerSize?.id}
@@ -430,7 +442,7 @@ export function ShipmentDetailPanel({
                             shipmentId={data.id}
                             id={container.id}
                           />
-                        </PermissionGate>
+                        ) : null}
                       </li>
                     ))}
                   </ul>
@@ -470,15 +482,17 @@ export function ShipmentDetailPanel({
                         >
                           <IconEye className="size-4" />
                         </Button>
-                        <PermissionGate resource="shipments" write shipmentType={op.shipmentType}>
+                        {canEditRows || canDeleteRows ? (
                           <DocumentUploadForm
                             mode="edit"
+                            hideEdit={!canEditRows}
+                            hideDelete={!canDeleteRows}
                             shipmentId={data.id}
                             id={attachment.id}
                             attachmentName={attachment.attachmentName}
                             document={undefined}
                           />
-                        </PermissionGate>
+                        ) : null}
                       </li>
                     ))}
                   </ul>
@@ -493,7 +507,7 @@ export function ShipmentDetailPanel({
                     icon={IconTags}
                     text="No customer invoices for this shipment."
                     action={
-                      <PermissionGate resource="sellings" write>
+                      <PermissionGate resource="sellings" action="create" fallback={null}>
                         <CreateSellingInvoiceForm shipmentId={data.id} />
                       </PermissionGate>
                     }
@@ -501,7 +515,7 @@ export function ShipmentDetailPanel({
                 ) : (
                   <>
                     <div className="flex justify-end">
-                      <PermissionGate resource="sellings" write>
+                      <PermissionGate resource="sellings" action="create" fallback={null}>
                         <CreateSellingInvoiceForm shipmentId={data.id} />
                       </PermissionGate>
                     </div>

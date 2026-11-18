@@ -15,7 +15,7 @@ import {
     DashboardPageCard,
     DashboardPageHeader,
 } from "@/components/layout/dashboard-page"
-import { PermissionGate } from "@/components/permission-gate"
+import { ActionGate } from "@/components/write-gates"
 import { DataTableToolbar } from "@/components/data-table-toolbar"
 import { ActiveColumnFilters, ColumnFilterBar } from "@/components/column-filter/column-filter"
 import { VesselExportButton } from "@/components/vessels/vessel-export-button"
@@ -78,7 +78,7 @@ export default function VesselMasterDataPage() {
                                 </button>
                             ))}
                         </div>
-                        <PermissionGate resource="masterData" write>
+                        <ActionGate module="VESSEL" action="create">
                             <VesselForm
                                 mode="create"
                                 id={undefined}
@@ -89,7 +89,7 @@ export default function VesselMasterDataPage() {
                                 closingReefer={undefined}
                                 isActive={true}
                             />
-                        </PermissionGate>
+                        </ActionGate>
                     </div>
                 }
             />

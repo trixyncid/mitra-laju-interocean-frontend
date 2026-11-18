@@ -26,6 +26,7 @@ import { StatusChip } from "@/components/ui/status-chip"
 import VendorContactForm from "@/components/forms/vendor-contact-form"
 import VendorLocationForm from "@/components/forms/vendor-location-form"
 import { MasterDataWriteGate } from "@/components/write-gates"
+import { usePermissions } from "@/hooks/use-permissions"
 import { glassInset, tableSearchInput } from "@/lib/design"
 import { cn, localDate, getInitialContactName } from "@/lib/utils"
 import { toWhatsAppUrl } from "@/lib/whatsapp"
@@ -140,6 +141,9 @@ function ContactRow({
   vendorId: string
   locationId: string
 }) {
+  const { can } = usePermissions()
+  const canEdit = can("VENDOR", "edit")
+  const canDelete = can("VENDOR", "delete")
   const whatsappUrl = toWhatsAppUrl(contact.phoneNumber)
 
   return (
@@ -181,8 +185,10 @@ function ContactRow({
             </Link>
           </Button>
         ) : null}
-        <MasterDataWriteGate>
+        {canEdit || canDelete ? (
           <VendorContactForm
+            hideEdit={!canEdit}
+            hideDelete={!canDelete}
             mode="edit"
             id={contact.id}
             contactName={contact.contactName}
@@ -192,7 +198,7 @@ function ContactRow({
             vendorId={vendorId}
             locationId={locationId}
           />
-        </MasterDataWriteGate>
+        ) : null}
       </div>
     </li>
   )
@@ -205,6 +211,10 @@ function LocationCard({
   location: VendorNetworkLocation
   vendorId: string
 }) {
+  const { can } = usePermissions()
+  const canCreate = can("VENDOR", "create")
+  const canEdit = can("VENDOR", "edit")
+  const canDelete = can("VENDOR", "delete")
   const contacts = Array.isArray(location.vendorContacts) ? location.vendorContacts : []
   const secondaryAddress = formatAddress(location)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -232,17 +242,20 @@ function LocationCard({
           </p>
         </div>
 
-        <MasterDataWriteGate>
           <div className="flex shrink-0 items-center gap-2 self-end sm:self-start">
-            <VendorContactForm
-              mode="create"
-              contactName={undefined}
-              phoneNumber={undefined}
-              email={undefined}
-              isActive={undefined}
-              vendorId={vendorId}
-              locationId={location.id}
-            />
+            {canCreate ? (
+              <VendorContactForm
+                mode="create"
+                contactName={undefined}
+                phoneNumber={undefined}
+                email={undefined}
+                isActive={undefined}
+                vendorId={vendorId}
+                locationId={location.id}
+              />
+            ) : null}
+            {canEdit || canDelete ? (
+              <>
             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon-sm" aria-label="Office actions">
@@ -250,24 +263,28 @@ function LocationCard({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onSelect={() => {
-                    setMenuOpen(false)
-                    openDialogAfterMenu(() => setEditOpen(true))
-                  }}
-                >
-                  Edit office
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onSelect={() => {
-                    setMenuOpen(false)
-                    openDialogAfterMenu(() => setDeleteOpen(true))
-                  }}
-                >
-                  Delete office
-                </DropdownMenuItem>
+                {canEdit ? (
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setMenuOpen(false)
+                      openDialogAfterMenu(() => setEditOpen(true))
+                    }}
+                  >
+                    Edit office
+                  </DropdownMenuItem>
+                ) : null}
+                {canEdit && canDelete ? <DropdownMenuSeparator /> : null}
+                {canDelete ? (
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => {
+                      setMenuOpen(false)
+                      openDialogAfterMenu(() => setDeleteOpen(true))
+                    }}
+                  >
+                    Delete office
+                  </DropdownMenuItem>
+                ) : null}
               </DropdownMenuContent>
             </DropdownMenu>
             <VendorLocationForm
@@ -288,8 +305,9 @@ function LocationCard({
               deleteOpen={deleteOpen}
               onDeleteOpenChange={setDeleteOpen}
             />
+              </>
+            ) : null}
           </div>
-        </MasterDataWriteGate>
       </div>
 
       <div>
@@ -307,7 +325,7 @@ function LocationCard({
             description="Add someone at this office so your team knows who to call."
             className="rounded-xl surface-inset py-8"
             action={
-              <MasterDataWriteGate>
+              <MasterDataWriteGate module="VENDOR" action="create">
                 <VendorContactForm
                   mode="create"
                   contactName={undefined}
@@ -371,7 +389,7 @@ export function VendorNetworkPanel({
           <CountPill>
             {totalContacts} contact{totalContacts === 1 ? "" : "s"}
           </CountPill>
-          <MasterDataWriteGate>
+          <MasterDataWriteGate module="VENDOR" action="create">
             <VendorLocationForm
               mode="create"
               id={undefined}
@@ -395,7 +413,7 @@ export function VendorNetworkPanel({
           description="Add an office address to start organizing contacts for this vendor."
           className={cn(glassInset, "py-14")}
           action={
-            <MasterDataWriteGate>
+            <MasterDataWriteGate module="VENDOR" action="create">
               <VendorLocationForm
                 mode="create"
                 id={undefined}

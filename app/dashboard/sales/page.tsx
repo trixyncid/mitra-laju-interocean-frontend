@@ -114,7 +114,7 @@ function SalesContent() {
         action={
           <div className="flex flex-wrap items-center gap-2">
             <ViewToggle view={view} onChange={setView} />
-            <PermissionGate resource="sales" action="create">
+            <PermissionGate resource="sales" action="create" fallback={null}>
               <SalesFormDialog
                 mode="create"
                 defaultOpen={openNew}

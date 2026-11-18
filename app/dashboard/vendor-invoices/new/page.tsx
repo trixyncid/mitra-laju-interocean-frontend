@@ -10,7 +10,7 @@ import { PermissionGate } from "@/components/permission-gate"
 
 export default function NewVendorInvoicePage() {
   return (
-    <PermissionGate resource="vendor-invoices" write>
+    <PermissionGate resource="vendor-invoices" action="create">
       <DashboardPage atmosphere>
         <DashboardPageHeader
           title="New vendor invoice"

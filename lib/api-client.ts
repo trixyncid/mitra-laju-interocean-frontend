@@ -1,6 +1,19 @@
 import { signOutExpiredSession } from "@/lib/auth-client"
 import { getBackendBaseUrl } from "@/lib/backend-url"
 
+/** A failed API call, with the HTTP status so callers can tell "no access" from "try again". */
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message)
+    this.name = "ApiError"
+  }
+}
+
+/** Retrying cannot change a 4xx answer (no access, not found, invalid input). */
+export function isRetryableQueryError(error: unknown): boolean {
+  return !(error instanceof ApiError && error.status >= 400 && error.status < 500)
+}
+
 export class UnauthorizedError extends Error {
   constructor(message = "Unauthorized") {
     super(message)
@@ -118,7 +131,7 @@ export async function apiFetchDownload(
       void signOutExpiredSession()
       throw new UnauthorizedError()
     }
-    throw new Error(getErrorMessage(result, response.status))
+    throw new ApiError(getErrorMessage(result, response.status), response.status)
   }
 
   const blob = await response.blob()
@@ -168,7 +181,7 @@ export async function apiFetchEnvelope<T>(
       void signOutExpiredSession()
       throw new UnauthorizedError()
     }
-    throw new Error(getErrorMessage(result, response.status))
+    throw new ApiError(getErrorMessage(result, response.status), response.status)
   }
 
   return result as ApiEnvelope<T>

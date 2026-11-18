@@ -246,7 +246,7 @@ export default function VendorDetailPage({ params }: { params: Promise<{ vendorI
                     </>
                 }
                 actions={
-                    <MasterDataWriteGate>
+                    <MasterDataWriteGate module="VENDOR" action="edit">
                         <button
                             type="button"
                             onClick={openEditor}
@@ -340,6 +340,8 @@ export default function VendorDetailPage({ params }: { params: Promise<{ vendorI
                         <DashboardPageCard>
                             <div id="vendor-editor" className="scroll-mt-24" />
                             <MasterDataWriteGate
+                                module="VENDOR"
+                                action="edit"
                                 fallback={
                                     <div className="space-y-2">
                                         <h2 className="text-headline-md font-semibold">Vendor details</h2>

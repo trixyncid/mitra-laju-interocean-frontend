@@ -343,11 +343,11 @@ function SellingCard({
  * invoices we send. Each stage says at a glance if something needs doing.
  */
 export function JobFlow({ sales }: { sales: Sales }) {
-  const { can, canPick } = usePermissions()
+  const { can, canPick, canReadData } = usePermissions()
   const unlinkCosting = useUnlinkSalesLine(sales.id, "costings")
   const unlinkSelling = useUnlinkSalesLine(sales.id, "sellings")
   const canEditJob = can("SALES", "edit")
-  const showInvoices = CUSTOMER_INVOICE_MODULE_ENABLED && can("CUSTOMER_INVOICE", "view")
+  const showInvoices = CUSTOMER_INVOICE_MODULE_ENABLED && canReadData("CUSTOMER_INVOICE")
   const [picked, setPicked] = useState<Stage>("sellings")
   const stage = picked === "invoices" && !showInvoices ? "sellings" : picked
 

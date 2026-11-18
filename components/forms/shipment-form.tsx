@@ -77,7 +77,7 @@ export default function ShipmentForm({
         }
     })
 
-    const { data: shippers, isLoading: shippersLoading, error: shippersError } = useGetShippersByCustomerCodeId(selectedCustomerCode ?? "")
+    const { data: shippers, isLoading: shippersLoading, error: shippersError } = useGetShippersByCustomerCodeId(selectedCustomerCode ?? "", open)
 
     return (
         <div>

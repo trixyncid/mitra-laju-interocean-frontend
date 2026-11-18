@@ -18,7 +18,7 @@ function NewShipmentForm() {
 
 export default function NewShipmentPage() {
   return (
-    <PermissionGate resource="shipments" write>
+    <PermissionGate resource="shipments" action="create">
       <DashboardPage atmosphere>
         <DashboardPageHeader
           title="New shipment"

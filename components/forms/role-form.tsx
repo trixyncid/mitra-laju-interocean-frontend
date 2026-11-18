@@ -37,6 +37,7 @@ function mergePermissions(
       canEdit: row?.canEdit ?? false,
       canDelete: row?.canDelete ?? false,
       canExport: row?.canExport ?? false,
+      canAccessData: row?.canAccessData ?? false,
     }
   })
 }
@@ -127,7 +128,7 @@ export default function RoleForm({
     }
 
     const payloadPermissions = resolvedPermissions.filter(
-      (p) => p.canView || p.canCreate || p.canEdit || p.canDelete
+      (p) => p.canView || p.canCreate || p.canEdit || p.canDelete || p.canAccessData
     )
 
     if (mode === "create") {

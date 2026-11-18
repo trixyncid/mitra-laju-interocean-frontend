@@ -12,15 +12,20 @@ import { IconTrash } from "@tabler/icons-react";
 import { useState } from "react";
 
 export default function PortActionCell({ row }: { row: Pick<Row<Port>, "original"> }) {
-    const { canWrite } = usePermissions()
+    const { can } = usePermissions()
     const deletePort = useDeletePort()
     const [open, setOpen] = useState(false)
 
-    if (!canWrite("masterData")) return null
+    const canEdit = can("PORT", "edit")
+    const canDelete = can("PORT", "delete")
+    if (!canEdit && !canDelete) return null
 
     return (
         <div className="flex items-center gap-x-2">
+            {canEdit ? (
             <PortForm mode="edit" portName={row.original.portName} portCountry={row.original.portCountry} isActive={row.original.isActive} id={row.original.id} />
+            ) : null}
+            {canDelete ? (
             <Dialog open={open} onOpenChange={(next) => { if (deletePort.isPending) return; setOpen(next) }}>
                 <DialogTrigger asChild>
                     <Button variant="ghost" size="icon"><IconTrash className="text-[var(--mli-on-error-container)] hover:bg-[var(--mli-error-container)]" /></Button>
@@ -49,6 +54,7 @@ export default function PortActionCell({ row }: { row: Pick<Row<Port>, "original
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            ) : null}
         </div>
     )
 }

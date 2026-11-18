@@ -16,13 +16,17 @@ import { shipmentReference } from "@/lib/shipment-reference"
 
 export default function ShipmentActionCell({ row }: { row: Pick<Row<Shipment>, "original"> }) {
     const router = useRouter()
-    const { canWrite, canWriteShipmentType } = usePermissions()
+    const { can, canWriteShipmentType, allowedShipmentTypes } = usePermissions()
     const deleteShipment = useDeleteShipment()
 
     const shipment = row.original
     const id = shipment.id ?? ""
     const shipmentType = shipment.shipmentOperational?.shipmentType
-    const canEdit = shipmentType ? canWriteShipmentType(shipmentType) : canWrite("shipments")
+    // Untyped shipments are only reachable for roles not limited to some types.
+    const canEdit = shipmentType ? canWriteShipmentType(shipmentType, "edit") : can("SHIPMENT", "edit") && allowedShipmentTypes === "all"
+    const canDelete = shipmentType
+        ? canWriteShipmentType(shipmentType, "delete")
+        : can("SHIPMENT", "delete") && allowedShipmentTypes === "all"
     const reference =
         shipment.shipmentOperational?.bookingNumber?.trim() || shipment.shipmentOperational?.blNumber?.trim() || ""
     const name = shipmentReference(shipment)
@@ -70,7 +74,7 @@ export default function ShipmentActionCell({ row }: { row: Pick<Row<Shipment>, "
                         : { label: "Copy booking / BL number", icon: <IconCopy />, disabled: true, hint: "No booking or BL number yet" },
                 ],
                 [
-                    canEdit && {
+                    canDelete && {
                         label: "Delete shipment",
                         icon: <IconTrash />,
                         tone: "danger",

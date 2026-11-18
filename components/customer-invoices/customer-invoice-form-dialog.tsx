@@ -36,8 +36,7 @@ import {
 } from "@/components/ui/sheet"
 import { Switch } from "@/components/ui/switch"
 import { TextField } from "@/components/ui/text-field"
-import { useCustomerById } from "@/hooks/use-customers"
-import { useCreateCustomerInvoice, useNextInvoiceNumber, useUpdateCustomerInvoice } from "@/hooks/use-customer-invoices"
+import { useCreateCustomerInvoice, useCustomerBillTo, useNextInvoiceNumber, useUpdateCustomerInvoice } from "@/hooks/use-customer-invoices"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 import { useSales, useSalesSearch } from "@/hooks/use-sales"
 import type {
@@ -174,7 +173,7 @@ export function CustomerInvoiceFormDialog({
 
   // The invoice as it will print, rebuilt from the form on every change.
   const billedCustomer = sales?.customer ?? sales?.shipment?.customerCode ?? null
-  const customerQuery = useCustomerById(open ? (sales?.customer?.id ?? sales?.shipment?.customerCodeId ?? "") : "")
+  const customerQuery = useCustomerBillTo(open ? (sales?.customer?.id ?? sales?.shipment?.customerCodeId ?? "") : "")
   const previewLines = billable.filter((line) => selected.has(line.id))
   const previewInvoice: CustomerInvoice | null = sales
     ? {

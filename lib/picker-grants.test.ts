@@ -23,4 +23,18 @@ describe("picker access", () => {
   it("never grants admin modules", () => {
     expect(canPickWithPermissions({ SALES: edit, SHIPMENT: edit }, "USER")).toBe(false)
   })
+
+  it("lets a role that writes a module read it back for its own forms", () => {
+    const writeOnly = { canView: false, canCreate: true, canEdit: false, canDelete: false, canExport: false }
+    expect(canPickWithPermissions({ COSTING: writeOnly }, "COSTING")).toBe(true)
+  })
+
+  it("lets vendor-invoice viewers pick vendors for the vendor filter", () => {
+    expect(canPickWithPermissions({ VENDOR_INVOICE: view }, "VENDOR")).toBe(true)
+    expect(pickerSources({ VENDOR_INVOICE: view }, "VENDOR")).toEqual(["VENDOR_INVOICE"])
+  })
+
+  it("lists a module once when it grants by both view and write", () => {
+    expect(pickerSources({ VENDOR_INVOICE: edit }, "VENDOR")).toEqual(["VENDOR_INVOICE"])
+  })
 })

@@ -22,21 +22,26 @@ import { useDeleteVendor } from "@/hooks/use-vendors"
 import { usePermissions } from "@/hooks/use-permissions"
 
 export default function VendorActionCell({ row }: { row: Row<Vendor> }) {
-  const { canWrite } = usePermissions()
+  const { can } = usePermissions()
   const deleteVendor = useDeleteVendor()
   const [open, setOpen] = useState(false)
 
-  if (!canWrite("masterData")) return null
+  const canEdit = can("VENDOR", "edit")
+  const canDelete = can("VENDOR", "delete")
+  if (!canEdit && !canDelete) return null
 
   const vendorId = row.original.id
 
   return (
     <div className="flex items-center gap-x-2">
-      <Button variant="outline" size="icon" asChild>
-        <Link href={`/dashboard/vendors/${vendorId}`}>
-          <IconPencil />
-        </Link>
-      </Button>
+      {canEdit ? (
+        <Button variant="outline" size="icon" asChild>
+          <Link href={`/dashboard/vendors/${vendorId}`}>
+            <IconPencil />
+          </Link>
+        </Button>
+      ) : null}
+      {canDelete ? (
       <Dialog
         open={open}
         onOpenChange={(next) => {
@@ -77,6 +82,7 @@ export default function VendorActionCell({ row }: { row: Row<Vendor> }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      ) : null}
     </div>
   )
 }

@@ -28,15 +28,18 @@ export default function ContainerLookupActionCell({
   kind: ContainerLookupKind
   row: Pick<Row<ContainerLookup>, "original">
 }) {
-  const { canWrite } = usePermissions()
+  const { can } = usePermissions()
   const deleteLookup = useDeleteContainerLookup(kind)
   const [open, setOpen] = useState(false)
   const entityLabel = kind === "size" ? "Size" : "Type"
 
-  if (!canWrite("masterData")) return null
+  const canEdit = can("CONTAINER", "edit")
+  const canDelete = can("CONTAINER", "delete")
+  if (!canEdit && !canDelete) return null
 
   return (
     <div className="flex items-center gap-x-2">
+      {canEdit ? (
       <ContainerLookupForm
         kind={kind}
         mode="edit"
@@ -44,6 +47,8 @@ export default function ContainerLookupActionCell({
         isActive={row.original.isActive}
         id={row.original.id}
       />
+      ) : null}
+      {canDelete ? (
       <Dialog
         open={open}
         onOpenChange={(next) => {
@@ -83,6 +88,7 @@ export default function ContainerLookupActionCell({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      ) : null}
     </div>
   )
 }

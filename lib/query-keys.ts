@@ -22,6 +22,8 @@ export const customerKeys = {
   list: (params: unknown) => [...customerKeys.lists(), params] as const,
   details: () => [...customerKeys.all, "detail"] as const,
   detail: (id: string) => [...customerKeys.details(), id] as const,
+  /** Invoice bill-to details; under customers so editing a customer refreshes it. */
+  billTo: (id: string) => [...customerKeys.all, "bill-to", id] as const,
   locations: (customerId: string) =>
     [...customerKeys.detail(customerId), "locations"] as const,
   shippers: (customerId: string) =>

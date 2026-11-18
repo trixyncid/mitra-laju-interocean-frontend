@@ -215,7 +215,7 @@ export default function ShipmentDetailPage({
     const { shipmentId } = use(params)
     const { data, isLoading, error } = useShipmentById(shipmentId)
     const updateShipment = useUpdateShipment()
-    const { canWrite, canWriteShipmentType } = usePermissions()
+    const { can, canWriteShipmentType, allowedShipmentTypes } = usePermissions()
 
     if (isLoading) return <ShipmentLoading />
     if (error) return <ErrorPage message={error.message} />
@@ -282,9 +282,16 @@ export default function ShipmentDetailPage({
     ) : null
 
     const firstContainerNumber = containers[0]?.containerNumber
+    // Each control checks the action it performs, so nobody sees a button the server would refuse.
     const canEditStatus = operational?.shipmentType
-        ? canWriteShipmentType(operational.shipmentType)
-        : canWrite("shipments")
+        ? canWriteShipmentType(operational.shipmentType, "edit")
+        : can("SHIPMENT", "edit") && allowedShipmentTypes === "all"
+    const canEditRows = operational?.shipmentType
+        ? canWriteShipmentType(operational.shipmentType, "edit")
+        : false
+    const canDeleteRows = operational?.shipmentType
+        ? canWriteShipmentType(operational.shipmentType, "delete")
+        : false
 
     return (
         <DashboardPage atmosphere>
@@ -562,8 +569,9 @@ export default function ShipmentDetailPage({
                                 action={
                                     <PermissionGate
                                         resource="shipments"
-                                        write
+                                        action="create"
                                         shipmentType={operational.shipmentType}
+                                        fallback={null}
                                     >
                                         <ShipmentContainerForm
                                             mode="create"
@@ -586,8 +594,9 @@ export default function ShipmentDetailPage({
                                     action={
                                         <PermissionGate
                                             resource="shipments"
-                                            write
+                                            action="create"
                                             shipmentType={operational.shipmentType}
+                                            fallback={null}
                                         >
                                             <ShipmentContainerForm
                                                 mode="create"
@@ -657,15 +666,11 @@ export default function ShipmentDetailPage({
                                                             {localDate(container.updatedAt)}
                                                         </td>
                                                         <td className={cn(tableCellClass, stickyActionCell)}>
-                                                            <PermissionGate
-                                                                resource="shipments"
-                                                                write
-                                                                shipmentType={
-                                                                    operational.shipmentType
-                                                                }
-                                                            >
+                                                            {canEditRows || canDeleteRows ? (
                                                                 <ShipmentContainerForm
                                                                     mode="edit"
+                                                                    hideEdit={!canEditRows}
+                                                                    hideDelete={!canDeleteRows}
                                                                     containerNumber={
                                                                         container.containerNumber ??
                                                                         undefined
@@ -688,7 +693,7 @@ export default function ShipmentDetailPage({
                                                                     shipmentId={data.id}
                                                                     id={container.id}
                                                                 />
-                                                            </PermissionGate>
+                                                            ) : null}
                                                         </td>
                                                     </tr>
                                                 )
@@ -706,8 +711,9 @@ export default function ShipmentDetailPage({
                                 action={
                                     <PermissionGate
                                         resource="shipments"
-                                        write
+                                        action="create"
                                         shipmentType={operational.shipmentType}
+                                        fallback={null}
                                     >
                                         <DocumentUploadForm
                                             mode="create"
@@ -727,8 +733,9 @@ export default function ShipmentDetailPage({
                                     action={
                                         <PermissionGate
                                             resource="shipments"
-                                            write
+                                            action="create"
                                             shipmentType={operational.shipmentType}
+                                            fallback={null}
                                         >
                                             <DocumentUploadForm
                                                 mode="create"
@@ -792,15 +799,11 @@ export default function ShipmentDetailPage({
                                                     >
                                                         <IconEye className="size-4 text-muted-foreground" />
                                                     </Button>
-                                                    <PermissionGate
-                                                        resource="shipments"
-                                                        write
-                                                        shipmentType={
-                                                            operational.shipmentType
-                                                        }
-                                                    >
+                                                    {canEditRows || canDeleteRows ? (
                                                         <DocumentUploadForm
                                                             mode="edit"
+                                                            hideEdit={!canEditRows}
+                                                            hideDelete={!canDeleteRows}
                                                             shipmentId={data.id}
                                                             id={attachment.id}
                                                             attachmentName={
@@ -808,7 +811,7 @@ export default function ShipmentDetailPage({
                                                             }
                                                             document={undefined}
                                                         />
-                                                    </PermissionGate>
+                                                    ) : null}
                                                 </div>
                                             </div>
                                         )
@@ -823,7 +826,7 @@ export default function ShipmentDetailPage({
                                 title="Customer invoices"
                                 description="Customer invoices created from this shipment."
                                 action={
-                                    <PermissionGate resource="sellings" write>
+                                    <PermissionGate resource="sellings" action="create" fallback={null}>
                                         <CreateSellingInvoiceForm shipmentId={data.id} />
                                     </PermissionGate>
                                 }
@@ -834,7 +837,7 @@ export default function ShipmentDetailPage({
                                     title="No customer invoices"
                                     description="Create a customer invoice for this shipment."
                                     action={
-                                        <PermissionGate resource="sellings" write>
+                                        <PermissionGate resource="sellings" action="create" fallback={null}>
                                             <CreateSellingInvoiceForm shipmentId={data.id} />
                                         </PermissionGate>
                                     }

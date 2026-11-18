@@ -20,12 +20,13 @@ import { useDeleteVendorInvoice, useUpdateVendorInvoice } from "@/hooks/use-vend
 
 export default function VendorInvoiceActionCell({ row }: { row: Pick<Row<VendorInvoice>, "original"> }) {
   const router = useRouter()
-  const { canWrite } = usePermissions()
+  const { can } = usePermissions()
   const deleteVendorInvoice = useDeleteVendorInvoice()
   const updateInvoice = useUpdateVendorInvoice()
 
   const invoice = row.original
-  const canEdit = canWrite("vendor-invoices")
+  const canEdit = can("VENDOR_INVOICE", "edit")
+  const canDelete = can("VENDOR_INVOICE", "delete")
   const paid = invoice.status === "PAID"
   const name = invoice.vendor?.vendorName
     ? `${invoice.vendorInvoiceNumber} · ${invoice.vendor.vendorName}`
@@ -85,7 +86,7 @@ export default function VendorInvoiceActionCell({ row }: { row: Pick<Row<VendorI
                 }),
         ],
         [
-          canEdit && {
+          canDelete && {
             label: "Delete invoice",
             icon: <IconTrash />,
             tone: "danger",

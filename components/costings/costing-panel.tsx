@@ -244,7 +244,7 @@ export function CostingPanel({
                 </Link>
               </Button>
             ) : null}
-            <CostingWriteGate>
+            <CostingWriteGate action="delete">
               <DeleteCostingButton costing={costing} onDeleted={onDeleted} />
             </CostingWriteGate>
             {onClose ? (

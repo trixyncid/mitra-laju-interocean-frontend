@@ -95,6 +95,18 @@ describe("dynamic permissions", () => {
     ).toBe(false)
   })
 
+  test("shipment checks name the action, so delete-only roles see no edit controls", () => {
+    const deleteOnly: MyPermissions["permissions"] = {
+      SHIPMENT: { canView: true, canCreate: false, canEdit: false, canDelete: true, canExport: false },
+    }
+    const anyType = { ...domesticRole, allowedShipmentTypes: [] }
+    expect(canWriteShipmentTypeWithPermissions(deleteOnly, anyType, "EXPORT", "custom")).toBe(false)
+    expect(canWriteShipmentTypeWithPermissions(deleteOnly, anyType, "EXPORT", "custom", "edit")).toBe(false)
+    expect(canWriteShipmentTypeWithPermissions(deleteOnly, anyType, "EXPORT", "custom", "delete")).toBe(true)
+    // The type limit still applies to deletes.
+    expect(canWriteShipmentTypeWithPermissions(deleteOnly, domesticRole, "EXPORT", "custom", "delete")).toBe(false)
+  })
+
   test("USER view is not manage access", () => {
     const userViewOnly: MyPermissions["permissions"] = {
       USER: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },

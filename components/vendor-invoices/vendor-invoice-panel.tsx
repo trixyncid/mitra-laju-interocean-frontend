@@ -400,7 +400,7 @@ export function VendorInvoicePanel({
                 </Link>
               </Button>
             ) : null}
-            <VendorInvoiceWriteGate>
+            <VendorInvoiceWriteGate action="delete">
               <DeleteInvoiceButton id={invoice.id} number={invoice.vendorInvoiceNumber} onDeleted={onDeleted} />
             </VendorInvoiceWriteGate>
             {onClose ? (

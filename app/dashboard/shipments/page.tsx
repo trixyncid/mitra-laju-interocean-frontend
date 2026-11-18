@@ -107,7 +107,7 @@ function ShipmentsContent() {
                 action={
                     <div className="flex flex-wrap items-center gap-2">
                         <ViewToggle view={view} onChange={setView} />
-                        <PermissionGate resource="shipments" write>
+                        <PermissionGate resource="shipments" action="create" fallback={null}>
                             <Button asChild>
                                 <Link href="/dashboard/shipments/new">
                                     <IconPlus className="size-4" />

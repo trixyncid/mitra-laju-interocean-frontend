@@ -16,30 +16,44 @@ import {
 import { cn } from "@/lib/utils"
 import type { RolePermission } from "@/services/roles.service"
 
-type Flags = Pick<RolePermission, "canView" | "canCreate" | "canEdit" | "canDelete">
+type Flags = Pick<RolePermission, "canView" | "canCreate" | "canEdit" | "canDelete" | "canAccessData">
 
-export type AccessLevel = "none" | "view" | "edit" | "full"
+export type AccessLevel = "none" | "data" | "view" | "edit" | "full"
 
-/** Level picked for a row: no access also drops Export; opening a page turns it on by default. */
+/** Modules whose records never show in other screens, so "Data only" means nothing there. */
+const NO_DATA_ONLY: AppModule[] = ["DASHBOARD", "USER", "ROLE"]
+
+export function supportsDataOnly(module: AppModule) {
+  return !NO_DATA_ONLY.includes(module)
+}
+
+/** Level picked for a row: no page also drops Export; opening a page turns it on by default. */
 function levelChange(row: RolePermission, level: AccessLevel): Partial<RolePermission> {
+  const hasPage = level !== "none" && level !== "data"
   return {
     ...LEVEL_FLAGS[level],
-    canExport: level === "none" ? false : row.canView ? row.canExport : true,
+    canExport: !hasPage ? false : row.canView ? row.canExport : true,
   }
 }
 
 const LEVELS: { value: AccessLevel; label: string; hint: string }[] = [
-  { value: "none", label: "No access", hint: "Cannot open this page" },
+  { value: "none", label: "No access", hint: "Cannot open this page or see its records" },
+  {
+    value: "data",
+    label: "Data only",
+    hint: "No page or menu item, but its records show in other screens (read-only). Example: customer names on sales jobs.",
+  },
   { value: "view", label: "View only", hint: "Can open and read. Cannot change anything." },
   { value: "edit", label: "Add & edit", hint: "Can read, add and change" },
   { value: "full", label: "Full", hint: "Can read, add, change and delete" },
 ]
 
 const LEVEL_FLAGS: Record<AccessLevel, Flags> = {
-  none: { canView: false, canCreate: false, canEdit: false, canDelete: false },
-  view: { canView: true, canCreate: false, canEdit: false, canDelete: false },
-  edit: { canView: true, canCreate: true, canEdit: true, canDelete: false },
-  full: { canView: true, canCreate: true, canEdit: true, canDelete: true },
+  none: { canView: false, canCreate: false, canEdit: false, canDelete: false, canAccessData: false },
+  data: { canView: false, canCreate: false, canEdit: false, canDelete: false, canAccessData: true },
+  view: { canView: true, canCreate: false, canEdit: false, canDelete: false, canAccessData: false },
+  edit: { canView: true, canCreate: true, canEdit: true, canDelete: false, canAccessData: false },
+  full: { canView: true, canCreate: true, canEdit: true, canDelete: true, canAccessData: false },
 }
 
 /** The level the flags match exactly, or null for a custom mix. */
@@ -50,7 +64,9 @@ export function levelOf(flags: Flags): AccessLevel | null {
       level.canView === flags.canView &&
       level.canCreate === flags.canCreate &&
       level.canEdit === flags.canEdit &&
-      level.canDelete === flags.canDelete
+      level.canDelete === flags.canDelete &&
+      // With the page, data access is implied, so the stored flag doesn't matter.
+      (flags.canView || level.canAccessData === Boolean(flags.canAccessData))
     )
   })
   return match?.value ?? null
@@ -66,6 +82,7 @@ export const ACCESS_GROUPS: { label: string; modules: AppModule[] }[] = [
 ]
 
 const ADVANCED_FLAGS = [
+  ["canAccessData", "Data"],
   ["canView", "View"],
   ["canCreate", "Add"],
   ["canEdit", "Edit"],
@@ -92,17 +109,19 @@ function LevelControl({
     <div
       role="radiogroup"
       aria-label={`${label} access`}
-      className={cn(glassInset, "grid w-full grid-cols-4 gap-1 p-1 sm:w-[23rem]")}
+      className={cn(glassInset, "grid w-full grid-cols-5 gap-1 p-1 sm:w-[29rem]")}
     >
       {LEVELS.map((level, index) => {
         const active = value === level.value
+        const unavailable = level.value === "data" && !supportsDataOnly(module)
         return (
           <button
             key={level.value}
             type="button"
             role="radio"
             aria-checked={active}
-            title={level.hint}
+            disabled={unavailable}
+            title={unavailable ? "Not available: this page's records are not shown elsewhere" : level.hint}
             tabIndex={level.value === focusable ? 0 : -1}
             onClick={() => onChange(level.value)}
             onKeyDown={(event) => {
@@ -114,13 +133,18 @@ function LevelControl({
                     : 0
               if (!step) return
               event.preventDefault()
-              const next = LEVELS[(index + step + LEVELS.length) % LEVELS.length]
+              let nextIndex = (index + step + LEVELS.length) % LEVELS.length
+              // Skip "Data only" where it is not offered.
+              if (LEVELS[nextIndex].value === "data" && !supportsDataOnly(module)) {
+                nextIndex = (nextIndex + step + LEVELS.length) % LEVELS.length
+              }
+              const next = LEVELS[nextIndex]
               onChange(next.value)
               const group = event.currentTarget.parentElement
               ;(group?.children[LEVELS.indexOf(next)] as HTMLElement | undefined)?.focus()
             }}
             className={cn(
-              "h-8 cursor-pointer rounded-md px-1 text-xs font-medium sm:text-[13px] whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30",
+              "h-8 cursor-pointer rounded-md px-1 text-xs font-medium sm:text-[13px] whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-40",
               active
                 ? level.value === "none"
                   ? "bg-card text-foreground shadow-sm"
@@ -145,26 +169,38 @@ function AdvancedControl({
 }) {
   const label = MODULE_LABEL[row.module]
   return (
-    <div className="grid w-full grid-cols-4 gap-1 sm:w-[23rem]">
-      {ADVANCED_FLAGS.map(([key, text]) => (
-        <label
-          key={key}
-          className="flex h-8 cursor-pointer items-center justify-center gap-2 rounded-md text-[13px] text-muted-foreground hover:bg-muted"
-        >
-          <Checkbox
-            checked={row[key]}
-            aria-label={`${label} ${text}`}
-            onCheckedChange={(checked) => {
-              const on = checked === true
-              // Doing anything on a page needs the page: writes imply View,
-              // and removing View removes everything else.
-              if (key === "canView" && !on) return onChange({ ...LEVEL_FLAGS.none, canExport: false })
-              onChange({ ...row, [key]: on, ...(on && key !== "canView" ? { canView: true } : {}) })
-            }}
-          />
-          {text}
-        </label>
-      ))}
+    <div className="grid w-full grid-cols-5 gap-1 sm:w-[29rem]">
+      {ADVANCED_FLAGS.map(([key, text]) => {
+        // The page already includes its data, so "Data" is implied by View.
+        const isData = key === "canAccessData"
+        const implied = isData && row.canView
+        const unavailable = isData && !supportsDataOnly(row.module)
+        return (
+          <label
+            key={key}
+            title={isData ? (unavailable ? "Not available for this page" : "Records show in other screens, without the page") : undefined}
+            className={cn(
+              "flex h-8 items-center justify-center gap-2 rounded-md text-[13px] text-muted-foreground",
+              implied || unavailable ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-muted"
+            )}
+          >
+            <Checkbox
+              checked={isData ? row.canView || Boolean(row.canAccessData) : row[key]}
+              disabled={implied || unavailable}
+              aria-label={`${label} ${text}`}
+              onCheckedChange={(checked) => {
+                const on = checked === true
+                if (isData) return onChange({ canAccessData: on })
+                // Doing anything on a page needs the page: writes imply View,
+                // and removing View removes everything else.
+                if (key === "canView" && !on) return onChange({ ...LEVEL_FLAGS.none, canExport: false })
+                onChange({ ...row, [key]: on, ...(on && key !== "canView" ? { canView: true } : {}) })
+              }}
+            />
+            {text}
+          </label>
+        )
+      })}
     </div>
   )
 }
@@ -210,8 +246,9 @@ export function ModuleAccessEditor({
   >
 
   const pages = rows.filter((row) => row.canView).map((row) => row.module)
+  const dataOnly = rows.filter((row) => !row.canView && row.canAccessData).map((row) => row.module)
   const pickOnly = rows
-    .filter((row) => !row.canView && pickerSources(permissions, row.module).length > 0)
+    .filter((row) => !row.canView && !row.canAccessData && pickerSources(permissions, row.module).length > 0)
     .map((row) => row.module)
 
   return (
@@ -220,9 +257,10 @@ export function ModuleAccessEditor({
         <div className="max-w-2xl">
           <h3 className="text-base font-semibold">What can this role do?</h3>
           <p className="text-sm text-muted-foreground">
-            Choose a level for each page. If a role can fill in a form, it can also choose items
-            from the lists in that form. For example, a role that adds sales jobs can choose a
-            customer, even without the Customers page.
+            Choose a level for each page. <strong className="font-medium text-foreground">Data only</strong>{" "}
+            hides the page and its menu item but still shows its records in other screens, read-only.
+            If a role can fill in a form, it can also choose items from the lists in that form. For
+            example, a role that adds sales jobs can choose a customer, even without the Customers page.
           </p>
         </div>
         <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
@@ -232,11 +270,17 @@ export function ModuleAccessEditor({
       </div>
 
       {/* What the role ends up with, before anyone saves it. */}
-      <div className={cn(glassInset, "grid gap-4 p-4 sm:grid-cols-2")}>
+      <div className={cn(glassInset, "grid gap-4 p-4 sm:grid-cols-3")}>
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted-foreground">Pages this role can open</p>
           <p className="mt-1 text-sm text-foreground">
             {pages.length ? listModules(pages) : "None. Users will only see their own profile."}
+          </p>
+        </div>
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-muted-foreground">Data only (no page)</p>
+          <p className="mt-1 text-sm text-foreground">
+            {dataOnly.length ? listModules(dataOnly) : "None."}
           </p>
         </div>
         <div className="min-w-0">
@@ -265,7 +309,9 @@ export function ModuleAccessEditor({
                   const note =
                     row.module === "ROLE"
                       ? { tone: "muted", text: "Only system admins can manage roles." }
-                      : !row.canView && sources.length
+                      : !row.canView && row.canAccessData
+                        ? { tone: "pick", text: "Records show in other screens; no page or menu item" }
+                        : !row.canView && sources.length
                         ? { tone: "pick", text: `Can choose in forms (because of ${listModules(sources)})` }
                         : !advanced && level === null
                           ? { tone: "warn", text: "Mixed settings. Turn on Advanced to see them, or choose a level." }

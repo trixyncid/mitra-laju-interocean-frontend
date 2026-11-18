@@ -23,7 +23,7 @@ import {
   DashboardPageCard,
   DashboardPageHeader,
 } from "@/components/layout/dashboard-page"
-import { PermissionGate } from "@/components/permission-gate"
+import { ActionGate } from "@/components/write-gates"
 import { ActiveColumnFilters, ColumnFilterBar } from "@/components/column-filter/column-filter"
 import { VENDOR_FILTER_PILLS } from "@/components/vendors/vendor-filter-fields"
 import { VendorFilterProvider, vendorFilterParams } from "@/components/vendors/vendor-filter-provider"
@@ -141,14 +141,14 @@ export default function VendorMasterDataPage() {
                 { value: "table", label: "Table", icon: IconTable },
               ]}
             />
-            <PermissionGate resource="masterData" write>
+            <ActionGate module="VENDOR" action="create">
               <Button asChild>
                 <Link href="/dashboard/vendors/new">
                   <IconPlus className="size-4" />
                   Add vendor
                 </Link>
               </Button>
-            </PermissionGate>
+            </ActionGate>
           </div>
         }
       />

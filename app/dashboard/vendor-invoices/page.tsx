@@ -188,7 +188,7 @@ function VendorInvoicesContent() {
           <div className="flex flex-wrap items-center gap-2">
             <ViewToggle view={view} onChange={setView} />
             <VendorInvoiceExportActions />
-            <PermissionGate resource="vendor-invoices" write>
+            <PermissionGate resource="vendor-invoices" action="create" fallback={null}>
               <Button asChild>
                 <Link href="/dashboard/vendor-invoices/new">
                   <IconPlus className="size-4" />

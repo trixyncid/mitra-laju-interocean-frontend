@@ -149,7 +149,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ custo
                     </>
                 }
                 actions={
-                    <MasterDataWriteGate>
+                    <MasterDataWriteGate module="CUSTOMER" action="edit">
                         <button
                             type="button"
                             onClick={openEditor}
@@ -218,6 +218,8 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ custo
                         <DashboardPageCard className="scroll-mt-24">
                             <div id="customer-editor" className="scroll-mt-24" />
                             <MasterDataWriteGate
+                                module="CUSTOMER"
+                                action="edit"
                                 fallback={
                                     <div className="space-y-2">
                                         <h2 className="text-headline-md font-semibold">Customer details</h2>

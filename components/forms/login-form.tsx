@@ -17,9 +17,14 @@ import { useRouter } from "next/navigation"
 const INVALID_CREDENTIALS_MESSAGE = "Invalid email or password"
 const DEACTIVATED_ACCOUNT_MESSAGE = "This account has been deactivated."
 
-function getAuthErrorMessage(message?: string | null) {
+const TOO_MANY_ATTEMPTS_MESSAGE = "Too many sign-in attempts. Wait a few minutes and try again."
+
+function getAuthErrorMessage(message?: string | null, status?: number) {
   if (message === DEACTIVATED_ACCOUNT_MESSAGE) {
     return DEACTIVATED_ACCOUNT_MESSAGE
+  }
+  if (status === 429) {
+    return TOO_MANY_ATTEMPTS_MESSAGE
   }
   return INVALID_CREDENTIALS_MESSAGE
 }
@@ -61,7 +66,7 @@ export function LoginForm({
         })
 
         if (error) {
-          const message = getAuthErrorMessage(error.message)
+          const message = getAuthErrorMessage(error.message, error.status)
           const isDeactivated = message === DEACTIVATED_ACCOUNT_MESSAGE
 
           if (!isDeactivated) {

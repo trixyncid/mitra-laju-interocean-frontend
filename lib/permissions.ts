@@ -65,6 +65,8 @@ export type ModulePermissionFlags = {
   canEdit: boolean
   canDelete: boolean
   canExport: boolean
+  /** "Data only": read the records in other screens, without the page or menu item. */
+  canAccessData?: boolean
 }
 
 /**
@@ -170,6 +172,19 @@ export function can(
   }
 }
 
+/**
+ * May read the module's records anywhere in the app: page access or
+ * "Data only". Use for showing data; use canViewModule for links to the page.
+ */
+export function canReadDataWithPermissions(
+  permissions: MyPermissions["permissions"] | null | undefined,
+  module: AppModule,
+  roleSlug?: string | null
+): boolean {
+  if (canViewModule(permissions, module, roleSlug)) return true
+  return Boolean(flagsFor(permissions, module).canAccessData)
+}
+
 export function canViewModule(
   permissions: MyPermissions["permissions"] | null | undefined,
   module: AppModule,
@@ -229,11 +244,16 @@ export function canWriteShipmentTypeWithPermissions(
   permissions: MyPermissions["permissions"] | null | undefined,
   role: RoleDetails | null | undefined,
   shipmentType: ShipmentType | string | undefined,
-  roleSlug?: string | null
+  roleSlug?: string | null,
+  /** The specific action; without it, create or edit (what the backend calls "write"). */
+  action?: "create" | "edit" | "delete"
 ): boolean {
   if (!shipmentType) return false
   if (isAdminRole(roleSlug ?? role?.slug)) return true
-  if (!canWriteModule(permissions, "SHIPMENT", roleSlug)) return false
+  const permitted = action
+    ? can(permissions, "SHIPMENT", action, roleSlug)
+    : can(permissions, "SHIPMENT", "create", roleSlug) || can(permissions, "SHIPMENT", "edit", roleSlug)
+  if (!permitted) return false
   const allowed = allowedShipmentTypesFromRole(role, roleSlug)
   if (allowed === "all") return true
   return allowed.includes(shipmentType as ShipmentType)
@@ -329,24 +349,42 @@ export const PICKER_GRANTS: Partial<Record<AppModule, AppModule[]>> = {
   CUSTOMER_INVOICE: ["SALES", "SELLING"],
 }
 
-/** Modules whose create/edit access grants picker access to `module`. */
+/**
+ * Picker access that comes with *viewing* a module: the page offers these as
+ * filters. Mirrors VIEW_PICKER_GRANTS in the backend's lib/permissions.ts.
+ */
+export const VIEW_PICKER_GRANTS: Partial<Record<AppModule, AppModule[]>> = {
+  VENDOR_INVOICE: ["VENDOR"],
+}
+
+/** Modules whose create/edit access (or view access, for VIEW_PICKER_GRANTS) grants picker access to `module`. */
 export function pickerSources(
   permissions: MyPermissions["permissions"] | null | undefined,
   module: AppModule
 ): AppModule[] {
-  return (Object.keys(PICKER_GRANTS) as AppModule[]).filter((source) => {
+  const byWrite = (Object.keys(PICKER_GRANTS) as AppModule[]).filter((source) => {
     if (!PICKER_GRANTS[source]?.includes(module)) return false
     const flags = flagsFor(permissions, source)
     return flags.canCreate || flags.canEdit
   })
+  const byView = (Object.keys(VIEW_PICKER_GRANTS) as AppModule[]).filter(
+    (source) =>
+      VIEW_PICKER_GRANTS[source]?.includes(module) &&
+      flagsFor(permissions, source).canView &&
+      !byWrite.includes(source)
+  )
+  return [...byWrite, ...byView]
 }
 
+/** View, create/edit on the module itself (its forms read it back), or a picker grant. Mirrors the backend. */
 export function canPickWithPermissions(
   permissions: MyPermissions["permissions"] | null | undefined,
   module: AppModule,
   roleSlug?: string | null
 ): boolean {
   if (canViewModule(permissions, module, roleSlug)) return true
+  const own = flagsFor(permissions, module)
+  if (own.canAccessData || own.canCreate || own.canEdit) return true
   return pickerSources(permissions, module).length > 0
 }
 

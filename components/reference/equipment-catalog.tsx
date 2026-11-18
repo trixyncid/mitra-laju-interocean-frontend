@@ -17,7 +17,7 @@ import ContainerLookupForm from "@/components/forms/container-lookup-form"
 import type { ContainerLookup } from "@/app/dashboard/containers/columns"
 import { DataTableToolbar } from "@/components/data-table-toolbar"
 import ErrorPage from "@/components/error-page"
-import { PermissionGate } from "@/components/permission-gate"
+import { ActionGate } from "@/components/write-gates"
 import { ReferenceEmpty } from "@/components/reference/reference-empty"
 import { ReferencePager } from "@/components/reference/reference-pager"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -246,9 +246,9 @@ export function EquipmentPanel({ kind }: { kind: ContainerLookupKind }) {
             <p className="text-xs text-muted-foreground sm:text-sm">{panel.description}</p>
           </div>
         </div>
-        <PermissionGate resource="masterData" write>
+        <ActionGate module="CONTAINER" action="create">
           <ContainerLookupForm kind={kind} mode="create" name={undefined} isActive={true} id={undefined} />
-        </PermissionGate>
+        </ActionGate>
       </header>
 
       <DataTableToolbar

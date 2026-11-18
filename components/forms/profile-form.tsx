@@ -18,6 +18,7 @@ import {
   zodOnChange,
 } from "@/lib/zod-form"
 import { cn } from "@/lib/utils"
+import { MIN_PASSWORD_LENGTH } from "@/lib/schemas/common"
 import { toast } from "sonner"
 
 export function ProfileDetailsForm({ user }: { user: User }) {
@@ -101,9 +102,9 @@ export function ProfileDetailsForm({ user }: { user: User }) {
 
 /** 0 to 4, from the length and the mix of characters. */
 export function passwordScore(password: string) {
-  if (password.length < 8) return 0
+  if (password.length < MIN_PASSWORD_LENGTH) return 0
   let score = 1
-  if (password.length >= 12) score += 1
+  if (password.length >= 16) score += 1
   if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score += 1
   if (/\d/.test(password) && /[^A-Za-z0-9]/.test(password)) score += 1
   return Math.min(score, 4)

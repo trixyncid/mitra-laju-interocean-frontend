@@ -1,16 +1,14 @@
 /**
  * The company details printed at the top and bottom of documents.
  *
- * To use the official letterhead: put the logo in `public/brand/` and set
- * `logoSrc` (e.g. "/brand/mli-logo.png"), then replace the placeholder
- * address, contact and bank lines below. Until then a dashed "MLI logo"
- * box marks where the logo goes.
+ * The logo lives in `public/brand/mli-logo.png`. Replace the placeholder
+ * address, contact and bank lines below with the official details.
  */
 export const COMPANY_LETTERHEAD = {
   name: "PT Mitra Laju Interocean",
   tagline: "Freight Forwarding & Logistics",
   /** Public path of the logo image; null shows the placeholder box. */
-  logoSrc: null as string | null,
+  logoSrc: "/brand/mli-logo.png" as string | null,
   addressLines: ["[Office address line 1]", "[City, Province, Postal code], Indonesia"],
   contactLine: "Tel. [phone] · [email] · [website]",
   npwp: "[Company NPWP]",

@@ -1,7 +1,7 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
-import { customerInvoiceKeys, salesKeys, sellingLineKeys, shipmentKeys } from "@/lib/query-keys"
+import { customerInvoiceKeys, customerKeys, salesKeys, sellingLineKeys, shipmentKeys } from "@/lib/query-keys"
 import type { CustomerInvoiceInput, CustomerInvoiceType, CustomerInvoiceUpdate } from "@/lib/types/customer-invoice"
 import { customerInvoiceService, type CustomerInvoiceListParams } from "@/services/customer-invoice.service"
 
@@ -37,6 +37,14 @@ export const useCustomerInvoice = (id: string) =>
     queryKey: customerInvoiceKeys.detail(id),
     queryFn: () => customerInvoiceService.getById(id),
     enabled: !!id,
+  })
+
+/** Bill-to details (NPWP, address) for printing an invoice to this customer. */
+export const useCustomerBillTo = (customerId: string) =>
+  useQuery({
+    queryKey: customerKeys.billTo(customerId),
+    queryFn: () => customerInvoiceService.customerBillTo(customerId),
+    enabled: !!customerId,
   })
 
 /** The default number for a new invoice: the sales number, or `-2`, `-3`… once taken. */

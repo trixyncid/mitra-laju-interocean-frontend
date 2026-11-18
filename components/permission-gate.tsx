@@ -5,10 +5,13 @@ import { usePathname, useRouter } from "next/navigation"
 import { toast } from "sonner"
 
 import { usePermissions, type AppResource } from "@/hooks/use-permissions"
-import type { PermissionAction, ShipmentType } from "@/lib/permissions"
+import type { AppModule, PermissionAction, ShipmentType } from "@/lib/permissions"
 
 type PermissionGateProps = {
-  resource: AppResource
+  /** A legacy resource name; `module` takes precedence when both are given. */
+  resource?: AppResource
+  /** The exact module to check `action` against (e.g. "PORT" rather than all master data). */
+  module?: AppModule
   /** When set, checks a specific CRUD action. Defaults to view, or write-any when `write` is true. */
   action?: PermissionAction
   write?: boolean
@@ -50,6 +53,7 @@ function WritePermissionDenied({
 
 export function PermissionGate({
   resource,
+  module: moduleProp,
   action,
   write = false,
   shipmentType,
@@ -63,22 +67,30 @@ export function PermissionGate({
   let allowed = false
   if (write || action === "create" || action === "edit" || action === "delete") {
     if (shipmentType !== undefined) {
-      allowed = canWriteShipmentType(shipmentType)
-    } else if (action) {
+      allowed = canWriteShipmentType(
+        shipmentType,
+        action === "create" || action === "edit" || action === "delete" ? action : undefined
+      )
+    } else if (moduleProp) {
+      allowed = action
+        ? can(moduleProp, action)
+        : can(moduleProp, "create") || can(moduleProp, "edit")
+    } else if (action && resource) {
       const moduleMap: Record<string, Parameters<typeof can>[0] | null> = {
         dashboard: "DASHBOARD",
         masterData: null,
         shipments: "SHIPMENT",
-        vendorInvoices: "VENDOR_INVOICE",
+        "vendor-invoices": "VENDOR_INVOICE",
+        costings: "COSTING",
         sellings: "SELLING",
         sales: "SALES",
         "customer-invoices": "CUSTOMER_INVOICE",
         users: "USER",
         roles: "ROLE",
       }
-      const module = moduleMap[resource]
-      if (module) {
-        allowed = can(module, action)
+      const mapped = moduleMap[resource]
+      if (mapped) {
+        allowed = can(mapped, action)
       } else if (resource === "masterData") {
         allowed =
           can("CUSTOMER", action) ||
@@ -88,10 +100,12 @@ export function PermissionGate({
           can("CONTAINER", action) ||
           can("SERVICE", action)
       }
-    } else {
+    } else if (resource) {
       allowed = canWrite(resource)
     }
-  } else {
+  } else if (moduleProp) {
+    allowed = can(moduleProp, "view")
+  } else if (resource) {
     allowed = canRead(resource)
   }
 

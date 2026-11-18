@@ -9,6 +9,8 @@ export type RolePermission = {
   canEdit: boolean
   canDelete: boolean
   canExport: boolean
+  /** "Data only": records usable in other screens, no page. */
+  canAccessData: boolean
 }
 
 export type Role = {

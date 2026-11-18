@@ -150,7 +150,7 @@ export function ShipmentQuickAddLink({
   className?: string
 }) {
   return (
-    <PermissionGate resource="shipments" write fallback={null}>
+    <PermissionGate resource="shipments" action="create" fallback={null}>
       <Link
         href={`/dashboard/shipments/new?vesselId=${encodeURIComponent(vesselId)}`}
         aria-label={`Quick add a shipment on ${vesselName}`}

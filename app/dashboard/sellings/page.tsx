@@ -40,7 +40,7 @@ function SellingsContent() {
         action={
           <div className="flex flex-wrap items-center gap-2">
             <LineViewToggle view={view} onChange={setView} />
-            <PermissionGate resource="sellings" write>
+            <PermissionGate resource="sellings" action="create" fallback={null}>
               <SellingFormDialog
                 mode="create"
                 defaultOpen={openNew}

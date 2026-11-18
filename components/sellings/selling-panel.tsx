@@ -28,7 +28,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
-import { PermissionGate } from "@/components/permission-gate"
+import { SellingWriteGate } from "@/components/write-gates"
 import { useDeleteSellingLine, useLinkSellingCostings, useSellingLine, useUnlinkSellingCosting } from "@/hooks/use-selling-lines"
 import type { Costing } from "@/lib/types/costing"
 import type { Selling } from "@/lib/types/selling"
@@ -40,14 +40,6 @@ import {
   vendorInvoiceLinePph23Amount,
   vendorInvoiceLineVatAmount,
 } from "@/lib/utils"
-
-function SellingWriteGate({ children }: { children: React.ReactNode }) {
-  return (
-    <PermissionGate resource="sellings" write>
-      {children}
-    </PermissionGate>
-  )
-}
 
 function amount(value: number | string, digits = 2) {
   return Number(value).toLocaleString("id-ID", { maximumFractionDigits: digits })
@@ -194,7 +186,7 @@ export function SellingPanel({
                 </Link>
               </Button>
             ) : null}
-            <SellingWriteGate>
+            <SellingWriteGate action="delete">
               <DeleteSellingButton selling={selling} onDeleted={onDeleted} />
             </SellingWriteGate>
             {onClose ? (

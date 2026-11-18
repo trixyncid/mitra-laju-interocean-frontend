@@ -119,7 +119,7 @@ export default function ShipmentOperationalForm({
     customerShipperId: string | undefined
 }) {
     const [open, setOpen] = useState(false)
-    const { canWrite, canWriteShipmentType, allowedShipmentTypes, can } = usePermissions()
+    const { canWriteShipmentType, allowedShipmentTypes, can } = usePermissions()
     const canCreateCustomer = can("CUSTOMER", "create")
     const canCreatePort = can("PORT", "create")
     const canCreateVessel = can("VESSEL", "create")
@@ -143,8 +143,13 @@ export default function ShipmentOperationalForm({
         usePortSearch(portSearch, open)
     const { data: vesselsData, isLoading: vesselsLoading, isFetching: vesselsFetching, isError: vesselsError } =
         useVesselSearch(vesselSearch, open)
+    // Adding operational details is a create on the server; changing them is an edit.
+    const canEdit =
+        mode === "create" ? can("SHIPMENT", "create") : canWriteShipmentType(shipmentType, "edit")
+
+    // Read-only viewers never see this form, so don't fetch customer shippers for them.
     const { data: shippers, isLoading: shippersLoading, error: shippersError } =
-        useGetShippersByCustomerCodeId(selectedCustomerCode)
+        useGetShippersByCustomerCodeId(selectedCustomerCode, canEdit)
 
     const createShipmentOperational = useCreateShipmentOperational(shipmentId ?? "")
     const updateShipment = useUpdateShipmentWithOperational(shipmentId ?? "")
@@ -281,9 +286,6 @@ export default function ShipmentOperationalForm({
         }
         return items
     }, [createdShipper, shippers])
-
-    const canEdit =
-        mode === "create" ? canWrite("shipments") : canWriteShipmentType(shipmentType)
 
     if (!canEdit) return null
 

@@ -40,7 +40,7 @@ function CostingsContent() {
         action={
           <div className="flex flex-wrap items-center gap-2">
             <LineViewToggle view={view} onChange={setView} />
-            <CostingWriteGate>
+            <CostingWriteGate action="create">
               <CostingFormDialog
                 mode="create"
                 defaultOpen={openNew}

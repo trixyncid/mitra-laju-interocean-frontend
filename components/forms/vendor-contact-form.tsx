@@ -22,7 +22,9 @@ export default function VendorContactForm({
     email,
     isActive,
     vendorId,
-    locationId
+    locationId,
+    hideEdit = false,
+    hideDelete = false,
 }: {
     id?: string
     mode: "edit" | "create",
@@ -32,6 +34,10 @@ export default function VendorContactForm({
     isActive: boolean | undefined
     vendorId: string,
     locationId: string
+    /** Hide the edit button (the role may only delete). */
+    hideEdit?: boolean
+    /** Hide the delete button (the role may only edit). */
+    hideDelete?: boolean
 }) {
     const [ open, setOpen ] = useState(false)
     const [ deleteOpen, setDeleteOpen ] = useState(false)
@@ -93,9 +99,11 @@ export default function VendorContactForm({
     return (
         <div className="flex flex-row items-center gap-x-2">
             <Dialog open={open} onOpenChange={setOpen}>
+                {mode === "edit" && hideEdit ? null : (
                 <DialogTrigger asChild>
                     { mode === "edit" ? <Button variant="outline" size="icon"><IconPencil /></Button> : <Button variant="outline" size="sm"><IconPlus /> Contact</Button>}
                 </DialogTrigger>
+                )}
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>{ mode === "edit" ? "Edit Vendor Contact" : "Add New Vendor Contact"}</DialogTitle>
@@ -185,7 +193,7 @@ export default function VendorContactForm({
             </Dialog>
 
             {
-                mode === "create" ? <></>
+                mode === "create" || hideDelete ? <></>
                 :
                 <Dialog open={deleteOpen} onOpenChange={(next) => { if (deleteVendorContact.isPending) return; setDeleteOpen(next) }}>
                     <DialogTrigger asChild>
