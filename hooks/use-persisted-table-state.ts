@@ -112,6 +112,30 @@ function writeStoredState(storageKey: string, state: PersistedTableState) {
   }
 }
 
+const FILTERS_PARAM = "filters"
+
+/**
+ * A link that opens a list already filtered, e.g. from an overview card:
+ * filteredListHref("/dashboard/shipments", { columns: { status: [{ value: "DRAFT", label: "Draft" }] } })
+ */
+export function filteredListHref(listHref: string, filters: Partial<AppliedTableFilters>) {
+  return `${listHref}?${FILTERS_PARAM}=${encodeURIComponent(JSON.stringify(filters))}`
+}
+
+/** Filters passed in the URL win over the saved ones once, then the param is dropped. */
+function readUrlFilters(): AppliedTableFilters | null {
+  try {
+    const url = new URL(window.location.href)
+    const raw = url.searchParams.get(FILTERS_PARAM)
+    if (!raw) return null
+    url.searchParams.delete(FILTERS_PARAM)
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash)
+    return parseApplied({ ...EMPTY_TABLE_FILTERS, ...JSON.parse(raw) })
+  } catch {
+    return null
+  }
+}
+
 export function usePersistedTableState(
   storageKey: string,
   defaultPageSize = 20
@@ -124,13 +148,15 @@ export function usePersistedTableState(
   const [isRestored, setIsRestored] = useState(false)
 
   useEffect(() => {
-    setState(
-      readStoredState(storageKey, {
-        applied: EMPTY_TABLE_FILTERS,
-        page: 1,
-        pageSize: defaultPageSize,
-      })
-    )
+    const stored = readStoredState(storageKey, {
+      applied: EMPTY_TABLE_FILTERS,
+      page: 1,
+      pageSize: defaultPageSize,
+    })
+    const fromUrl = readUrlFilters()
+    const next = fromUrl ? { ...stored, applied: fromUrl, page: 1 } : stored
+    if (fromUrl) writeStoredState(storageKey, next)
+    setState(next)
     setIsRestored(true)
   }, [storageKey, defaultPageSize])
 

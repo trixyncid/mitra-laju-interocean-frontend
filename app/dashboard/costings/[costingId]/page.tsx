@@ -1,13 +1,11 @@
 "use client"
 
 import { use } from "react"
-import Link from "next/link"
+import { BackLink } from "@/components/layout/back-link"
 import { useRouter } from "next/navigation"
-import { IconArrowLeft } from "@tabler/icons-react"
 
 import { CostingPanel } from "@/components/costings/costing-panel"
 import { DashboardPage } from "@/components/layout/dashboard-page"
-import { Button } from "@/components/ui/button"
 
 export default function CostingDetailPage({
   params,
@@ -20,12 +18,7 @@ export default function CostingDetailPage({
   return (
     <DashboardPage>
       <div className="mb-4">
-        <Button asChild variant="ghost" className="text-muted-foreground">
-          <Link href={`/dashboard/costings?costing=${costingId}`}>
-            <IconArrowLeft className="size-5" />
-            Back to costing
-          </Link>
-        </Button>
+        <BackLink href="/dashboard/costings">Back to costing</BackLink>
       </div>
       <div className="mx-auto max-w-4xl overflow-hidden rounded-2xl surface">
         <CostingPanel

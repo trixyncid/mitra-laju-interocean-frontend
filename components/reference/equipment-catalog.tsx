@@ -14,6 +14,7 @@ import {
 
 import ContainerLookupActionCell from "@/components/action-cell/container-lookup-action-cell"
 import ContainerLookupForm from "@/components/forms/container-lookup-form"
+import { RowActions } from "@/components/row-actions/row-actions"
 import type { ContainerLookup } from "@/app/dashboard/containers/columns"
 import { DataTableToolbar } from "@/components/data-table-toolbar"
 import ErrorPage from "@/components/error-page"
@@ -39,6 +40,17 @@ const lookupFilters: TableFilterConfig<ContainerLookup> = {
     label: "Changed",
     getValue: (row) => row.updatedAt,
   },
+}
+
+/** Quick look plus edit / delete, the same as a table row. */
+function LookupActions({ kind, item }: { kind: ContainerLookupKind; item: ContainerLookup }) {
+  return (
+    <RowActions
+      name={item.name}
+      view={{ type: kind === "size" ? "containerSize" : "containerType", id: item.id ?? "" }}
+      primary={<ContainerLookupActionCell kind={kind} row={{ original: item }} />}
+    />
+  )
 }
 
 /* ---------- Sizes ---------- */
@@ -113,8 +125,8 @@ function SizeTile({ item }: { item: ContainerLookup }) {
           </p>
           {!item.isActive ? <p className="mt-1 text-xs font-medium text-[var(--mli-on-error-container)]">Not in use</p> : null}
         </div>
-        <div className="shrink-0 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 [@media(hover:none)]:opacity-100">
-          <ContainerLookupActionCell kind="size" row={{ original: item }} />
+        <div className="shrink-0">
+          <LookupActions kind="size" item={item} />
         </div>
       </div>
     </li>
@@ -173,8 +185,8 @@ function TypeTile({ item }: { item: ContainerLookup }) {
           {item.isActive ? info.hint : "Not in use"}
         </p>
       </div>
-      <div className="shrink-0 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 [@media(hover:none)]:opacity-100">
-        <ContainerLookupActionCell kind="type" row={{ original: item }} />
+      <div className="shrink-0">
+        <LookupActions kind="type" item={item} />
       </div>
     </li>
   )

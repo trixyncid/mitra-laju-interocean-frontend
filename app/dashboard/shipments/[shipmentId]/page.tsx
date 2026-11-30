@@ -1,16 +1,9 @@
 "use client"
 
 import { use } from "react"
-import Link from "next/link"
-import {
-    IconArrowLeft,
-    IconBox,
-    IconEye,
-    IconFile,
-    IconRoute,
-    IconShip,
-    IconTags,
-} from "@tabler/icons-react"
+import { BackLink } from "@/components/layout/back-link"
+import { useRouter } from "next/navigation"
+import {IconBox, IconEye, IconFile, IconRoute, IconShip} from "@tabler/icons-react"
 import { Dot } from "lucide-react"
 import { toast } from "sonner"
 
@@ -18,7 +11,6 @@ import { Button } from "@/components/ui/button"
 import ShipmentOperationalForm from "@/components/forms/shipment-operational-form"
 import ShipmentContainerForm from "@/components/forms/shipment-container-form"
 import DocumentUploadForm from "@/components/forms/document-upload-form"
-import CreateSellingInvoiceForm from "@/components/forms/create-selling-invoice-form"
 import { usePermissions } from "@/hooks/use-permissions"
 import { useShipmentById, useUpdateShipment } from "@/hooks/use-shipments"
 import { formatCalendarDate } from "@/lib/date-input"
@@ -30,17 +22,12 @@ import { PermissionGate } from "@/components/permission-gate"
 import { DashboardPage, DashboardPageCard } from "@/components/layout/dashboard-page"
 import { ShipmentStatusControl } from "@/components/ui/shipment-status-control"
 import {
-    SellingStatusChip,
     ShipmentLifecycleChip,
     TbdChip,
-    WarningChip,
 } from "@/components/ui/status-chip"
-import { LEGACY_INVOICE_SCREENS_ENABLED } from "@/lib/feature-flags"
 import type { ShipmentStatus } from "@/lib/shipment-status"
 import ErrorPage from "@/components/error-page"
-import type { ShipmentLinkedSelling } from "@/lib/types/entity-details"
 import {
-    brandLink,
     brandText,
     glassInset,
     glassPanel,
@@ -55,8 +42,10 @@ import {
     tableShell,
 } from "@/lib/design"
 import { ShipmentTypeTag } from "@/components/ui/shipment-type-tag"
+import { EntityLink } from "@/components/shipments/entity-link"
 import { ShipmentServiceList } from "@/components/shipments/shipment-service-list"
 import { ShipmentSalesAction } from "@/components/shipments/shipment-sales-action"
+import { ShipmentDeleteButton } from "@/components/shipments/shipment-delete-button"
 
 export type ShipmentOperationalContainer = {
     id?: string
@@ -86,44 +75,7 @@ function formatContainerLookup(item?: { name: string } | null) {
     return item?.name || "—"
 }
 
-function linkedFinancialSetupStep(): string | null {
-    return LEGACY_INVOICE_SCREENS_ENABLED ? "Customer invoices" : null
-}
-
-const SETUP_STEPS = (() => {
-    const base = ["Route & vessel"] as const
-    const financialStep = linkedFinancialSetupStep()
-    const rest = ["Containers", "Documents"] as const
-    return financialStep ? [...base, financialStep, ...rest] : [...base, ...rest]
-})()
-
-function operationalSetupDescription() {
-    return LEGACY_INVOICE_SCREENS_ENABLED
-        ? "Set the route, vessel, and shipment type to unlock customer invoices, containers, and documents."
-        : "Set the route, vessel, and shipment type to unlock containers and documents."
-}
-
-function MetricTile({
-    label,
-    value,
-    hint,
-}: {
-    label: string
-    value: string | number
-    hint?: string
-}) {
-    return (
-        <div className={cn(glassInset, "flex flex-col gap-2 px-5 py-4")}>
-            <p className="text-xs font-semibold tracking-[0.05em] text-muted-foreground uppercase">
-                {label}
-            </p>
-            <p className="text-xl font-semibold tracking-tight text-foreground tabular-nums break-words sm:text-2xl">
-                {value}
-            </p>
-            {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
-        </div>
-    )
-}
+const SETUP_STEPS = ["Route & vessel", "Containers", "Documents"]
 
 function SectionIntro({
     title,
@@ -202,9 +154,13 @@ function OverviewField({
     )
 }
 
-function formatPort(port: { portName: string; portCountry: string } | null | undefined) {
+function formatPort(port: { portName: string; portCountry: string } | null | undefined, id: string | null) {
     if (!port) return null
-    return `${port.portName} (${port.portCountry})`
+    return (
+        <EntityLink type="port" id={id} title={port.portName}>
+            {`${port.portName} (${port.portCountry})`}
+        </EntityLink>
+    )
 }
 
 export default function ShipmentDetailPage({
@@ -213,6 +169,7 @@ export default function ShipmentDetailPage({
     params: Promise<{ shipmentId: string }>
 }) {
     const { shipmentId } = use(params)
+    const router = useRouter()
     const { data, isLoading, error } = useShipmentById(shipmentId)
     const updateShipment = useUpdateShipment()
     const { can, canWriteShipmentType, allowedShipmentTypes } = usePermissions()
@@ -228,7 +185,6 @@ export default function ShipmentDetailPage({
         )
     }
 
-    const sellings: ShipmentLinkedSelling[] = data.sellings ?? []
     const operational = data.shipmentOperational
     const containers = operational?.shipmentOperationalContainers ?? []
     const attachments = data.shipmentOperationalAttachments ?? []
@@ -261,7 +217,6 @@ export default function ShipmentDetailPage({
             mode="edit"
             id={operational.id}
             shipmentId={data.id}
-            status={data.status}
             isActive={data.isActive}
             shipmentType={operational.shipmentType}
             portDepartureId={operational.portDepartureId ?? undefined}
@@ -281,11 +236,13 @@ export default function ShipmentDetailPage({
         />
     ) : null
 
-    const firstContainerNumber = containers[0]?.containerNumber
     // Each control checks the action it performs, so nobody sees a button the server would refuse.
     const canEditStatus = operational?.shipmentType
         ? canWriteShipmentType(operational.shipmentType, "edit")
         : can("SHIPMENT", "edit") && allowedShipmentTypes === "all"
+    const canDelete = operational?.shipmentType
+        ? canWriteShipmentType(operational.shipmentType, "delete")
+        : can("SHIPMENT", "delete") && allowedShipmentTypes === "all"
     const canEditRows = operational?.shipmentType
         ? canWriteShipmentType(operational.shipmentType, "edit")
         : false
@@ -296,12 +253,7 @@ export default function ShipmentDetailPage({
     return (
         <DashboardPage atmosphere>
             <div className="mb-6">
-                <Button asChild variant="ghost" className="text-muted-foreground">
-                    <Link href="/dashboard/shipments">
-                        <IconArrowLeft className="size-5" />
-                        Back to shipments
-                    </Link>
-                </Button>
+                <BackLink href="/dashboard/shipments">Back to shipments</BackLink>
             </div>
 
             <section className={cn(glassPanel, "relative overflow-hidden")}>
@@ -341,7 +293,9 @@ export default function ShipmentDetailPage({
                                             brandText
                                         )}
                                     >
-                                        {data.customerCode.customerCode}
+                                        <EntityLink type="customer" id={data.customerCodeId} title={data.customerCode.customerName}>
+                                            {data.customerCode.customerCode}
+                                        </EntityLink>
                                     </p>
                                 </div>
 
@@ -361,7 +315,7 @@ export default function ShipmentDetailPage({
                                     ) : (
                                         <>
                                             <Dot className="hidden size-4 sm:inline" />
-                                            <span>Operational details not set up yet</span>
+                                            <span>Route and booking not set up yet</span>
                                         </>
                                     )}
                                 </p>
@@ -369,7 +323,9 @@ export default function ShipmentDetailPage({
                         </div>
 
                         <div className="flex flex-col items-start gap-3 lg:items-end">
-                            <ShipmentSalesAction shipment={data} />
+                            <div className="flex flex-wrap gap-2 lg:justify-end">
+                                <ShipmentSalesAction shipment={data} />
+                            </div>
                             {canEditStatus ? (
                                 <div className="w-full min-w-[160px] sm:w-44">
                                     <p className="mb-1.5 text-xs font-semibold tracking-[0.05em] text-muted-foreground uppercase lg:text-right">
@@ -398,51 +354,21 @@ export default function ShipmentDetailPage({
                                             {attachments.length} document
                                             {attachments.length === 1 ? "" : "s"}
                                         </CountPill>
-                                        {LEGACY_INVOICE_SCREENS_ENABLED ? (
-                                            <CountPill>
-                                                {sellings.length} selling
-                                                {sellings.length === 1 ? "" : "s"}
-                                            </CountPill>
-                                        ) : null}
                                     </div>
-                                    {editOperationalForm}
                                 </>
                             ) : null}
+                            <div className="flex flex-wrap gap-2 lg:justify-end">
+                                {editOperationalForm}
+                                {canDelete ? (
+                                    <ShipmentDeleteButton
+                                        shipmentId={data.id}
+                                        onDeleted={() => router.push("/dashboard/shipments")}
+                                    />
+                                ) : null}
+                            </div>
                         </div>
                     </div>
 
-                    {hasOperational ? (
-                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                            <MetricTile
-                                label="Origin"
-                                value={formatPort(operational.portDeparture) ?? "—"}
-                                hint="Port of loading"
-                            />
-                            <MetricTile
-                                label="Destination"
-                                value={formatPort(operational.portDestination) ?? "—"}
-                                hint="Port of discharge"
-                            />
-                            <MetricTile
-                                label="Vessel"
-                                value={vesselLabel(operational.vessel) ?? "—"}
-                                hint="Assigned vessel & voyage"
-                            />
-                            <MetricTile
-                                label="ETA"
-                                value={
-                                    operational.eta
-                                        ? formatCalendarDate(operational.eta)
-                                        : "—"
-                                }
-                                hint={
-                                    firstContainerNumber
-                                        ? `${containers.length} container${containers.length === 1 ? "" : "s"}`
-                                        : "No containers yet"
-                                }
-                            />
-                        </div>
-                    ) : null}
                 </div>
             </section>
 
@@ -451,8 +377,8 @@ export default function ShipmentDetailPage({
                     <DashboardPageCard>
                         <EmptyState
                             icon={IconRoute}
-                            title="Add shipment operational details"
-                            description={operationalSetupDescription()}
+                            title="Add route & booking details"
+                            description="Set the route, vessel, and shipment type to unlock containers and documents."
                             action={createOperationalForm}
                         />
                         <div className="mt-6 flex flex-wrap items-center justify-center gap-2 px-4 pb-2">
@@ -486,65 +412,70 @@ export default function ShipmentDetailPage({
                             />
                             <div className="grid gap-6 sm:grid-cols-2">
                                 <OverviewField label="Customer">
-                                    {data.customerCode.customerName} (
-                                    {data.customerCode.customerCode})
+                                    <EntityLink type="customer" id={data.customerCodeId} title={data.customerCode.customerName}>
+                                        {`${data.customerCode.customerName} (${data.customerCode.customerCode})`}
+                                    </EntityLink>
                                 </OverviewField>
                                 <OverviewField label="Shipper">
                                     {data.customerShipper?.name ?? "—"}
                                 </OverviewField>
                                 <OverviewField label="Assigned vessel">
-                                    {vesselLabel(operational.vessel) ?? "—"}
+                                    {vesselLabel(operational.vessel) ? (
+                                        <EntityLink type="vessel" id={operational.vesselId} title={vesselLabel(operational.vessel) ?? undefined}>
+                                            {vesselLabel(operational.vessel)}
+                                        </EntityLink>
+                                    ) : "—"}
                                 </OverviewField>
                                 <OverviewField label="Origin port">
-                                    {formatPort(operational.portDeparture) ?? (
-                                        <WarningChip>Unavailable</WarningChip>
+                                    {formatPort(operational.portDeparture, operational.portDepartureId) ?? (
+                                        <span className="text-muted-foreground" aria-label="Not set">—</span>
                                     )}
                                 </OverviewField>
                                 <OverviewField label="Destination port">
-                                    {formatPort(operational.portDestination) ?? (
-                                        <WarningChip>Unavailable</WarningChip>
+                                    {formatPort(operational.portDestination, operational.portDestinationId) ?? (
+                                        <span className="text-muted-foreground" aria-label="Not set">—</span>
                                     )}
                                 </OverviewField>
                                 <OverviewField label="BL number">
                                     {operational.blNumber ? (
                                         operational.blNumber
                                     ) : (
-                                        <WarningChip>Unavailable</WarningChip>
+                                        <span className="text-muted-foreground" aria-label="Not set">—</span>
                                     )}
                                 </OverviewField>
                                 <OverviewField label="Booking number">
                                     {operational.bookingNumber ? (
                                         operational.bookingNumber
                                     ) : (
-                                        <WarningChip>Unavailable</WarningChip>
+                                        <span className="text-muted-foreground" aria-label="Not set">—</span>
                                     )}
                                 </OverviewField>
                                 <OverviewField label="Services" className="sm:col-span-2">
                                     {operational.services?.length ? (
                                         <ShipmentServiceList lines={operational.services} className="max-w-xl" />
                                     ) : (
-                                        <WarningChip>Unavailable</WarningChip>
+                                        <span className="text-muted-foreground" aria-label="Not set">—</span>
                                     )}
                                 </OverviewField>
                                 <OverviewField label="ETA">
                                     {operational.eta ? (
                                         formatCalendarDate(operational.eta)
                                     ) : (
-                                        <WarningChip>Unavailable</WarningChip>
+                                        <span className="text-muted-foreground" aria-label="Not set">—</span>
                                     )}
                                 </OverviewField>
                                 <OverviewField label="Loading in at">
                                     {operational.loadingInAt ? (
                                         formatCalendarDate(operational.loadingInAt)
                                     ) : (
-                                        <WarningChip>Unavailable</WarningChip>
+                                        <span className="text-muted-foreground" aria-label="Not set">—</span>
                                     )}
                                 </OverviewField>
                                 <OverviewField label="Loading out at">
                                     {operational.loadingOutAt ? (
                                         formatCalendarDate(operational.loadingOutAt)
                                     ) : (
-                                        <WarningChip>Unavailable</WarningChip>
+                                        <span className="text-muted-foreground" aria-label="Not set">—</span>
                                     )}
                                 </OverviewField>
                                 <OverviewField
@@ -556,7 +487,7 @@ export default function ShipmentDetailPage({
                                             {operational.remarks}
                                         </span>
                                     ) : (
-                                        <WarningChip>Unavailable</WarningChip>
+                                        <span className="text-muted-foreground" aria-label="Not set">—</span>
                                     )}
                                 </OverviewField>
                             </div>
@@ -780,8 +711,10 @@ export default function ShipmentDetailPage({
 
                                                 <div className="flex shrink-0 items-center gap-2">
                                                     <Button
-                                                        variant="outline"
+                                                        variant="ghost"
                                                         size="icon"
+                                                        aria-label={`View ${attachment.attachmentName}`}
+                                                        title="View document"
                                                         onClick={() => {
                                                             void shipmentsService
                                                                 .viewShipmentOperationalAttachment(
@@ -820,82 +753,6 @@ export default function ShipmentDetailPage({
                             )}
                         </DashboardPageCard>
 
-                        {LEGACY_INVOICE_SCREENS_ENABLED ? (
-                        <DashboardPageCard>
-                            <SectionIntro
-                                title="Customer invoices"
-                                description="Customer invoices created from this shipment."
-                                action={
-                                    <PermissionGate resource="sellings" action="create" fallback={null}>
-                                        <CreateSellingInvoiceForm shipmentId={data.id} />
-                                    </PermissionGate>
-                                }
-                            />
-                            {sellings.length === 0 ? (
-                                <EmptyState
-                                    icon={IconTags}
-                                    title="No customer invoices"
-                                    description="Create a customer invoice for this shipment."
-                                    action={
-                                        <PermissionGate resource="sellings" action="create" fallback={null}>
-                                            <CreateSellingInvoiceForm shipmentId={data.id} />
-                                        </PermissionGate>
-                                    }
-                                />
-                            ) : (
-                                <div className={tableShell}>
-                                    <div className="overflow-x-auto">
-                                        <table className="w-full min-w-[48rem] text-left">
-                                            <thead>
-                                                <tr className={tableHeaderRow}>
-                                                    <th className={tableHeaderCell}>Invoice #</th>
-                                                    <th className={tableHeaderCell}>Remarks</th>
-                                                    <th className={tableHeaderCell}>Status</th>
-                                                    <th className={tableHeaderCell}>Invoice date</th>
-                                                    <th className={tableHeaderCell}>Updated</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {sellings.map((selling: ShipmentLinkedSelling) => (
-                                                    <tr key={selling.id} className={tableRowClass}>
-                                                        <td className={tableCellClass}>
-                                                            <Link
-                                                                href={`/dashboard/sellings/${selling.id}`}
-                                                                className={brandLink}
-                                                            >
-                                                                {selling.sellingNumber}
-                                                            </Link>
-                                                        </td>
-                                                        <td className={tableCellClass}>
-                                                            {selling.remarks?.trim() || "—"}
-                                                        </td>
-                                                        <td className={tableCellClass}>
-                                                            <SellingStatusChip status={selling.status} />
-                                                        </td>
-                                                        <td className={tableCellClass}>
-                                                            {selling.invoiceDate
-                                                                ? localDate(selling.invoiceDate)
-                                                                : "—"}
-                                                        </td>
-                                                        <td
-                                                            className={cn(
-                                                                tableCellClass,
-                                                                "text-muted-foreground"
-                                                            )}
-                                                        >
-                                                            {selling.updatedAt
-                                                                ? localDate(selling.updatedAt)
-                                                                : "—"}
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            )}
-                        </DashboardPageCard>
-                        ) : null}
                 </div>
             )}
         </DashboardPage>

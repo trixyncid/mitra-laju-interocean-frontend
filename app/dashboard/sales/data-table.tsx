@@ -13,7 +13,7 @@ import type { Sales, SalesSummary } from "@/lib/types/sales"
 import { cn } from "@/lib/utils"
 import { salesService } from "@/services/sales.service"
 
-/** Totals across every filtered job (all pages), matching the split view's summary. */
+/** Totals across every filtered job (all pages). */
 function SalesTotals({ summary, total }: { summary: SalesSummary; total: number }) {
   const revenue = Number(summary.revenue)
   const cost = Number(summary.cost)

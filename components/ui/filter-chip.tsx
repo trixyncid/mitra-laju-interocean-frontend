@@ -67,7 +67,7 @@ export function FilterChipButton({
       type="button"
       className={cn(
         "flex h-10 min-w-0 cursor-pointer items-center gap-2 bg-transparent px-3 text-left text-sm text-foreground outline-none",
-        "hover:bg-transparent focus-visible:ring-[3px] focus-visible:ring-ring/20",
+        "hover:bg-transparent focus-visible:ring-[3px] focus-visible:ring-ring/40",
         "data-[state=open]:bg-[rgba(var(--mli-panel-rgb),0.55)]",
         className
       )}

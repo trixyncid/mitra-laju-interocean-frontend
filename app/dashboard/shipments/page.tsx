@@ -1,14 +1,13 @@
 "use client"
 
-import { Suspense, useMemo } from "react"
+import { Suspense, useEffect, useMemo } from "react"
 import Link from "next/link"
-import { IconLayoutColumns, IconPlus, IconTable } from "@tabler/icons-react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { IconPlus } from "@tabler/icons-react"
 
 import { columns } from "./columns"
 import { DataTable } from "./data-table"
 import { useShipments } from "@/hooks/use-shipments"
-import { useLinkedView } from "@/hooks/use-linked-view"
-import { usePersistedChoice } from "@/hooks/use-persisted-choice"
 import { usePersistedTableState } from "@/hooks/use-persisted-table-state"
 import TableSkeleton from "@/components/loading/table-skeleton"
 import ErrorPage from "@/components/error-page"
@@ -21,48 +20,24 @@ import {
 import { PermissionGate } from "@/components/permission-gate"
 import { ShipmentFilterProvider, shipmentFilterParams } from "@/components/shipments/shipment-filter-provider"
 import { groupSortParams, useShipmentGroupBy } from "@/components/shipments/shipment-grouping"
-import { ShipmentWorkspace } from "@/components/shipments/shipment-workspace"
-import { cn } from "@/lib/utils"
-
-type ViewMode = "split" | "table"
-
-function ViewToggle({ view, onChange }: { view: ViewMode; onChange: (view: ViewMode) => void }) {
-    const options = [
-        { value: "split" as const, label: "Split view", icon: IconLayoutColumns },
-        { value: "table" as const, label: "Table", icon: IconTable },
-    ]
-    return (
-        <div role="radiogroup" aria-label="View" className="flex h-10 items-center rounded-full bg-card p-1">
-            {options.map(({ value, label, icon: Icon }) => (
-                <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={view === value}
-                    onClick={() => onChange(value)}
-                    className={cn(
-                        "flex h-full cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors",
-                        view === value
-                            ? "brand-fill"
-                            : "text-muted-foreground hover:text-foreground"
-                    )}
-                >
-                    <Icon className="size-4" />
-                    {value === "split" ? (
-                        <>
-                            <span className="lg:hidden">List</span>
-                            <span className="hidden lg:inline">{label}</span>
-                        </>
-                    ) : (
-                        label
-                    )}
-                </button>
-            ))}
-        </div>
-    )
-}
+import { ListModeTabs, ListPivot, useListMode } from "@/components/pivot/list-pivot"
+import { useEntityHub } from "@/components/entities/entity-hub"
+import { shipmentKeys } from "@/lib/query-keys"
+import { shipmentReference } from "@/lib/shipment-reference"
+import { shipmentsService } from "@/services/shipments.service"
+import { SHIPMENT_PIVOT_PRESETS, shipmentPivotFields, type ShipmentPivotRow } from "./pivot-fields"
 
 function ShipmentsContent() {
+    const router = useRouter()
+    // Old split-view links (?shipment=<id>) now open the shipment's own page.
+    const searchParams = useSearchParams()
+    const linkedShipment = searchParams.get("shipment")
+    const [mode, setMode] = useListMode()
+    const hub = useEntityHub()
+    useEffect(() => {
+        if (linkedShipment) router.replace(`/dashboard/shipments/${encodeURIComponent(linkedShipment)}`)
+    }, [linkedShipment, router])
+
     const {
         applied,
         page,
@@ -72,22 +47,21 @@ function ShipmentsContent() {
         setPageSize,
         isRestored,
     } = usePersistedTableState("shipments")
-    const [savedView, saveView] = usePersistedChoice<ViewMode>(
-        "mli:shipments:view",
-        ["split", "table"],
-        "table"
-    )
-    const [view, setView] = useLinkedView(savedView, saveView, "shipment", "split")
     const [groupBy, setGroupBy] = useShipmentGroupBy()
 
-    // Both views filter by the Excel-style column filters (and search) only.
     const params = useMemo(
         () => ({ page, pageSize, ...shipmentFilterParams(applied), ...groupSortParams(groupBy, applied) }),
         [page, pageSize, applied, groupBy]
     )
 
-    // The split view loads its own batches; the paged query only serves the table.
-    const { data, isLoading, error } = useShipments(params, isRestored && view === "table")
+    const { data, isLoading, error } = useShipments(params, isRestored && !linkedShipment && mode === "table")
+
+    // Pivot: every row matching the table's search and column filters (sort doesn't matter).
+    const pivotFilters = useMemo(() => {
+        const { search, columns } = shipmentFilterParams(applied)
+        return { search, columns }
+    }, [applied])
+    const activeFilters = (applied.search ? 1 : 0) + Object.keys(pivotFilters.columns ?? {}).length
     const shipments = data?.items ?? []
     const pagination = data?.pagination ?? {
         page,
@@ -102,60 +76,62 @@ function ShipmentsContent() {
         <DashboardPage>
             <DashboardPageHeader
                 className="mb-5 lg:mb-6"
-                title="Shipment Management"
-                description="View and manage shipments, operational data, and linked transactions."
+                title="Shipments"
+                description="View and manage shipments and their linked sales."
                 action={
-                    <div className="flex flex-wrap items-center gap-2">
-                        <ViewToggle view={view} onChange={setView} />
-                        <PermissionGate resource="shipments" action="create" fallback={null}>
-                            <Button asChild>
-                                <Link href="/dashboard/shipments/new">
-                                    <IconPlus className="size-4" />
-                                    Add Shipment
-                                </Link>
-                            </Button>
-                        </PermissionGate>
-                    </div>
+                    <PermissionGate resource="shipments" action="create" fallback={null}>
+                        <Button asChild>
+                            <Link href="/dashboard/shipments/new">
+                                <IconPlus className="size-4" />
+                                New shipment
+                            </Link>
+                        </Button>
+                    </PermissionGate>
                 }
             />
-            {view === "split" ? (
-                isRestored ? (
-                    <ShipmentWorkspace applied={applied} onApply={setApplied} enabled={isRestored} />
-                ) : (
+            <ListModeTabs mode={mode} onChange={setMode} label="Shipments view" />
+            <DashboardPageCard>
+                {mode === "pivot" && isRestored && !linkedShipment ? (
+                    <ListPivot<ShipmentPivotRow>
+                        noun="shipments"
+                        queryKey={[...shipmentKeys.lists(), "pivot", pivotFilters]}
+                        fetchPage={(page, size) => shipmentsService.getAll({ ...pivotFilters, page, pageSize: size })}
+                        activeFilters={activeFilters}
+                        fields={shipmentPivotFields}
+                        storageKey="shipments"
+                        presets={SHIPMENT_PIVOT_PRESETS}
+                        getRowLabel={shipmentReference}
+                        onOpenRecord={(row) => row.id && hub.openView("shipment", row.id, shipmentReference(row))}
+                    />
+                ) : !isRestored || isLoading || linkedShipment ? (
                     <TableSkeleton />
-                )
-            ) : (
-                <DashboardPageCard>
-                    {!isRestored || isLoading ? (
-                        <TableSkeleton />
-                    ) : (
-                        <ShipmentFilterProvider
+                ) : (
+                    <ShipmentFilterProvider
+                        applied={applied}
+                        onChange={({ columns: nextColumns, sort }) =>
+                            setApplied({ ...applied, columns: nextColumns, sort })
+                        }
+                    >
+                        <DataTable
+                            columns={columns}
+                            data={shipments}
+                            page={pagination.page}
+                            pageSize={pagination.pageSize}
+                            totalPages={pagination.totalPages}
+                            totalRows={pagination.total}
                             applied={applied}
-                            onChange={({ columns: nextColumns, sort }) =>
-                                setApplied({ ...applied, columns: nextColumns, sort })
-                            }
-                        >
-                            <DataTable
-                                columns={columns}
-                                data={shipments}
-                                page={pagination.page}
-                                pageSize={pagination.pageSize}
-                                totalPages={pagination.totalPages}
-                                totalRows={pagination.total}
-                                applied={applied}
-                                onApply={setApplied}
-                                onPageChange={setPage}
-                                onPageSizeChange={setPageSize}
-                                groupBy={groupBy}
-                                onGroupByChange={(next) => {
-                                    setGroupBy(next)
-                                    setPage(1)
-                                }}
-                            />
-                        </ShipmentFilterProvider>
-                    )}
-                </DashboardPageCard>
-            )}
+                            onApply={setApplied}
+                            onPageChange={setPage}
+                            onPageSizeChange={setPageSize}
+                            groupBy={groupBy}
+                            onGroupByChange={(next) => {
+                                setGroupBy(next)
+                                setPage(1)
+                            }}
+                        />
+                    </ShipmentFilterProvider>
+                )}
+            </DashboardPageCard>
         </DashboardPage>
     )
 }

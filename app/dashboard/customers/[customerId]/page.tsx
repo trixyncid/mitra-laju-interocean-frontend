@@ -4,11 +4,9 @@ import { use, useState } from "react"
 import {
     IconAddressBook,
     IconCalendarPlus,
-    IconCash,
     IconClock,
     IconFileCertificate,
     IconMapPin,
-    IconPencil,
     IconRoute,
     IconShip,
     IconUsersGroup,
@@ -29,20 +27,7 @@ import { ShipmentRouteCards } from "@/components/directory/shipment-route-cards"
 import { updatedByName } from "@/components/directory/primitives"
 import { useCustomerById } from "@/hooks/use-customers"
 import { glassInset, glassTabCount, glassTabsTrigger } from "@/lib/design"
-import { LEGACY_INVOICE_SCREENS_ENABLED } from "@/lib/feature-flags"
 import { cn, localDate } from "@/lib/utils"
-import { shipmentReference } from "@/lib/shipment-reference"
-import SellingHistoryPage from "./(sellings)/selling-history-page"
-import type { CustomerSelling } from "./(sellings)/selling-column"
-
-function SectionIntro({ title, description }: { title: string; description: string }) {
-    return (
-        <div className="mb-6 space-y-1">
-            <h2 className="text-headline-md font-semibold tracking-tight">{title}</h2>
-            <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>
-        </div>
-    )
-}
 
 function EmptyState({
     icon: Icon,
@@ -103,28 +88,8 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ custo
         0
     )
 
-    const customerSellings: CustomerSelling[] = shipments.flatMap((shipment) =>
-        (shipment.sellings ?? []).map((selling) => ({
-            id: selling.id,
-            sellingNumber: selling.sellingNumber,
-            description: selling.remarks?.trim() || selling.sellingNumber,
-            shipmentReference: shipmentReference(shipment),
-            status: selling.status,
-            updatedAt: selling.updatedAt ?? "",
-        }))
-    )
-    const sellingsTotal = customerSellings.length
-
     const statusCount = (status: string) => shipments.filter((s) => s.status === status).length
     const ongoing = statusCount("ONGOING")
-
-    const openEditor = () => {
-        setTab("details")
-        window.setTimeout(
-            () => document.getElementById("customer-editor")?.scrollIntoView({ behavior: "smooth", block: "start" }),
-            50
-        )
-    }
 
     return (
         <DashboardPage atmosphere>
@@ -144,21 +109,9 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ custo
                     <>
                         <HeroFact icon={IconMapPin}>{data.address?.trim() || "No address yet"}</HeroFact>
                         <HeroFact icon={IconFileCertificate}>
-                            {data.npwp ? `NPWP ${data.npwp}` : "No tax ID yet"}
+                            {data.npwp ? `Tax ID (NPWP) ${data.npwp}` : "No tax ID (NPWP) yet"}
                         </HeroFact>
                     </>
-                }
-                actions={
-                    <MasterDataWriteGate module="CUSTOMER" action="edit">
-                        <button
-                            type="button"
-                            onClick={openEditor}
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-primary shadow-elev-1 transition-transform hover:-translate-y-0.5"
-                        >
-                            <IconPencil className="size-3.5" />
-                            Edit details
-                        </button>
-                    </MasterDataWriteGate>
                 }
             >
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -197,26 +150,19 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ custo
                             Profile
                         </TabsTrigger>
                         <TabsTrigger value="locations-and-contacts" className={glassTabsTrigger}>
-                            Network
+                            Shippers &amp; places
                             <span className={glassTabCount}>{customerShippers.length}</span>
                         </TabsTrigger>
                         <TabsTrigger value="shipment-history" className={glassTabsTrigger}>
                             Shipments
                             <span className={glassTabCount}>{shipments.length}</span>
                         </TabsTrigger>
-                        {LEGACY_INVOICE_SCREENS_ENABLED ? (
-                            <TabsTrigger value="sellings" className={glassTabsTrigger}>
-                                Sellings
-                                <span className={glassTabCount}>{sellingsTotal}</span>
-                            </TabsTrigger>
-                        ) : null}
                     </TabsList>
                 </div>
 
                 <TabsContent value="details" className="mt-6">
                     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-                        <DashboardPageCard className="scroll-mt-24">
-                            <div id="customer-editor" className="scroll-mt-24" />
+                        <DashboardPageCard>
                             <MasterDataWriteGate
                                 module="CUSTOMER"
                                 action="edit"
@@ -224,7 +170,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ custo
                                     <div className="space-y-2">
                                         <h2 className="text-headline-md font-semibold">Customer details</h2>
                                         <p className="text-sm text-muted-foreground">
-                                            You can see this customer, but you cannot change it.
+                                            You can view this customer but not change it. Its details are shown above and on the right.
                                         </p>
                                     </div>
                                 }
@@ -267,7 +213,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ custo
                                     <IconUsersGroup className="size-5" />
                                 </span>
                                 <span className="min-w-0">
-                                    <span className="block text-sm font-semibold">See the network</span>
+                                    <span className="block text-sm font-semibold">See shippers &amp; places</span>
                                     <span className="block text-xs text-primary-foreground/75">
                                         {customerShippers.length} shippers · {totalCustomerLocations} places ·{" "}
                                         {totalCustomerContacts} contacts
@@ -301,25 +247,6 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ custo
                     )}
                 </TabsContent>
 
-                {LEGACY_INVOICE_SCREENS_ENABLED ? (
-                    <TabsContent value="sellings" className="mt-6">
-                        <DashboardPageCard>
-                            <SectionIntro
-                                title="Selling history"
-                                description="Charges and invoices for this customer's shipments."
-                            />
-                            {sellingsTotal === 0 ? (
-                                <EmptyState
-                                    icon={IconCash}
-                                    title="No sellings yet"
-                                    description="Sellings from linked shipments will show here."
-                                />
-                            ) : (
-                                <SellingHistoryPage customerSellings={customerSellings} />
-                            )}
-                        </DashboardPageCard>
-                    </TabsContent>
-                ) : null}
             </Tabs>
         </DashboardPage>
     )

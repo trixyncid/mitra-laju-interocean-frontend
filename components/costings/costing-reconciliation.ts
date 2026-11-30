@@ -6,7 +6,7 @@ export type ReconciliationState = "unbilled" | "matched" | "over" | "under"
 /** Differences under one rupiah are rounding, not a real variance. */
 const TOLERANCE = 1
 
-/** Expected (costing) vs billed (matched vendor invoice lines) for one costing line. */
+/** Expected (costing) vs what the vendor billed us (matched vendor invoice lines), both net, for one costing line. */
 export function reconcile(costing: Pick<Costing, "price" | "currencyPrice" | "quantity" | "vatPercentage" | "pph23Percentage" | "vendorInvoiceBreakdowns">) {
   const expected = vendorInvoiceInvoiceLineNet(costing)
   const lines = costing.vendorInvoiceBreakdowns ?? []
@@ -24,10 +24,10 @@ export function reconcile(costing: Pick<Costing, "price" | "currencyPrice" | "qu
 }
 
 export const RECONCILIATION_LABEL: Record<ReconciliationState, string> = {
-  unbilled: "Not billed yet",
-  matched: "Billed in full",
-  over: "Over budget",
-  under: "Partly billed",
+  unbilled: "No vendor invoice yet",
+  matched: "Matches vendor invoice",
+  over: "Vendor charged more",
+  under: "Vendor charged less",
 }
 
 export const RECONCILIATION_TONE: Record<ReconciliationState, string> = {

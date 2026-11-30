@@ -101,12 +101,12 @@ export default function VendorContactForm({
             <Dialog open={open} onOpenChange={setOpen}>
                 {mode === "edit" && hideEdit ? null : (
                 <DialogTrigger asChild>
-                    { mode === "edit" ? <Button variant="outline" size="icon"><IconPencil /></Button> : <Button variant="outline" size="sm"><IconPlus /> Contact</Button>}
+                    { mode === "edit" ? <Button variant="ghost" size="icon" aria-label={`Edit contact ${contactName ?? ""}`.trim()}><IconPencil /></Button> : <Button variant="outline"><IconPlus /> Contact</Button>}
                 </DialogTrigger>
                 )}
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>{ mode === "edit" ? "Edit Vendor Contact" : "Add New Vendor Contact"}</DialogTitle>
+                        <DialogTitle>{ mode === "edit" ? "Edit contact" : "Add contact"}</DialogTitle>
                     </DialogHeader>
                     <form onSubmit={(e) => {
                         e.preventDefault()
@@ -123,7 +123,7 @@ export default function VendorContactForm({
                                 {( field ) => (
                                     <div className="my-3">
                                         <TextField
-                                            label="Contact Name"
+                                            label="Contact name"
                                             required
                                             id={field.name}
                                             name={field.name}
@@ -143,7 +143,7 @@ export default function VendorContactForm({
                                 {( field ) => (
                                     <div className="my-3">
                                         <TextField
-                                            label="Phone Number"
+                                            label="Phone number"
                                             required
                                             id={field.name}
                                             name={field.name}
@@ -197,13 +197,13 @@ export default function VendorContactForm({
                 :
                 <Dialog open={deleteOpen} onOpenChange={(next) => { if (deleteVendorContact.isPending) return; setDeleteOpen(next) }}>
                     <DialogTrigger asChild>
-                        <Button variant="outline" size="icon"><IconTrash className="text-[var(--mli-on-error-container)] hover:bg-[var(--mli-error-container)]" /></Button>
+                        <Button variant="ghost" size="icon" aria-label={`Delete contact ${contactName ?? ""}`.trim()}><IconTrash className="text-[var(--mli-on-error-container)] hover:bg-[var(--mli-error-container)]" /></Button>
                     </DialogTrigger>
                     <DialogContent>
                         <DialogHeader>
-                            <DialogTitle>Delete Vendor Contact</DialogTitle>
+                            <DialogTitle>Delete contact</DialogTitle>
                             <DialogDescription>
-                                Are you sure you want to delete this vendor contact? This action cannot be undone.
+                                Delete contact {contactName}? This cannot be undone.
                             </DialogDescription>
                         </DialogHeader>
                         <DialogFooter>
@@ -221,7 +221,7 @@ export default function VendorContactForm({
                                 }}
                             />
                             <DialogClose asChild>
-                                <Button variant="secondary" disabled={deleteVendorContact.isPending}>Cancel</Button>
+                                <Button variant="outline" disabled={deleteVendorContact.isPending}>Cancel</Button>
                             </DialogClose>
                         </DialogFooter>
                     </DialogContent>

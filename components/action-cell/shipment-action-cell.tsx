@@ -1,21 +1,18 @@
 "use client"
 
-import { useRouter } from "next/navigation"
-import { IconArrowUpRight, IconCopy, IconLayoutColumns, IconPencil, IconTrash } from "@tabler/icons-react"
+import { IconArrowUpRight, IconCopy, IconPencil, IconTrash } from "@tabler/icons-react"
 import type { Row } from "@tanstack/react-table"
 import { toast } from "sonner"
 
 import ShipmentForm from "../forms/shipment-form"
 import type { Shipment } from "@/app/dashboard/shipments/columns"
 import { RowActions } from "@/components/row-actions/row-actions"
-import { ShipmentDetailPanel } from "@/components/shipments/shipment-detail-panel"
 import { Button } from "@/components/ui/button"
 import { usePermissions } from "@/hooks/use-permissions"
 import { useDeleteShipment } from "@/hooks/use-shipments"
 import { shipmentReference } from "@/lib/shipment-reference"
 
 export default function ShipmentActionCell({ row }: { row: Pick<Row<Shipment>, "original"> }) {
-    const router = useRouter()
     const { can, canWriteShipmentType, allowedShipmentTypes } = usePermissions()
     const deleteShipment = useDeleteShipment()
 
@@ -34,41 +31,31 @@ export default function ShipmentActionCell({ row }: { row: Pick<Row<Shipment>, "
     return (
         <RowActions
             name={name}
+            view={{ type: "shipment", id }}
             primary={
                 canEdit ? (
                     <ShipmentForm
                         id={shipment.id}
                         customerCodeId={shipment.customerCodeId}
                         customerShipperId={shipment.customerShipperId}
-                        status={shipment.status}
                         isActive={shipment.isActive}
                         trigger={
                             <Button
                                 variant="ghost"
-                                size="icon-sm"
+                                size="icon"
                                 title="Edit"
-                                aria-label={`Edit ${name}`}
+                                aria-label={`Edit shipment ${name}`}
                                 className="text-muted-foreground hover:text-foreground"
                             >
-                                <IconPencil className="size-4" />
+                                <IconPencil />
                             </Button>
                         }
                     />
                 ) : null
             }
-            quickLook={(close) => (
-                <ShipmentDetailPanel shipmentId={id} onClose={close} onDeleted={close} className="h-full" />
-            )}
             menu={[
                 [
-                    { label: "Open full page", icon: <IconArrowUpRight />, href: `/dashboard/shipments/${id}` },
-                    {
-                        label: "Open in split view",
-                        icon: <IconLayoutColumns />,
-                        onSelect: () => {
-                            router.push(`/dashboard/shipments?shipment=${id}`)
-                        },
-                    },
+                    { label: "Open shipment", icon: <IconArrowUpRight />, href: `/dashboard/shipments/${id}` },
                     reference
                         ? { label: "Copy booking / BL number", icon: <IconCopy />, copy: reference }
                         : { label: "Copy booking / BL number", icon: <IconCopy />, disabled: true, hint: "No booking or BL number yet" },

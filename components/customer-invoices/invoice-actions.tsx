@@ -23,11 +23,9 @@ type InvoiceRef = { id: string; customerInvoiceNumber: string; customerInvoiceSt
 /** One click to record payment (dated today) or reopen a paid invoice. */
 export function InvoicePaymentButton({
   invoice,
-  size = "sm",
   compact = false,
 }: {
   invoice: InvoiceRef
-  size?: "sm" | "default"
   /** In tables: "Mark unpaid" (the rare undo) shrinks to an icon; "Mark paid" keeps its label. */
   compact?: boolean
 }) {
@@ -37,7 +35,7 @@ export function InvoicePaymentButton({
   return (
     <Button
       variant={paid ? "ghost" : "outline"}
-      size={iconOnly ? "icon-sm" : size}
+      size={iconOnly ? "icon" : "default"}
       aria-label={iconOnly ? `Mark ${invoice.customerInvoiceNumber} unpaid` : undefined}
       title={iconOnly ? "Mark unpaid" : undefined}
       disabled={update.isPending}
@@ -65,7 +63,7 @@ export function DeleteInvoiceButton({ invoice, onDeleted }: { invoice: InvoiceRe
   return (
     <Dialog open={open} onOpenChange={(next) => !remove.isPending && setOpen(next)}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={`Delete invoice ${invoice.customerInvoiceNumber}`} title="Delete invoice">
+        <Button variant="ghost" size="icon" aria-label={`Delete invoice ${invoice.customerInvoiceNumber}`} title="Delete invoice">
           <IconTrash className="size-4 text-[var(--mli-on-error-container)]" />
         </Button>
       </DialogTrigger>
@@ -75,7 +73,7 @@ export function DeleteInvoiceButton({ invoice, onDeleted }: { invoice: InvoiceRe
           <DialogDescription>
             {paid
               ? "Mark it unpaid first if it was recorded by mistake."
-              : "Its sellings become unbilled again and the number can be used for a new invoice."}
+              : "Its charges become unbilled again and the number can be used for a new invoice."}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

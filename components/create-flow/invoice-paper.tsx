@@ -1,3 +1,4 @@
+import { formatIdr } from "@/components/dashboard/overview-card"
 import { cn, localDate } from "@/lib/utils"
 
 export type PaperLine = {
@@ -17,10 +18,6 @@ export type PaperTotals = {
   vatAmount: number
   pph23Amount: number
   net: number
-}
-
-export function formatIdr(value: number) {
-  return value.toLocaleString("id-ID", { style: "currency", currency: "IDR" })
 }
 
 function Blank({ children }: { children: React.ReactNode }) {
@@ -131,7 +128,7 @@ export function InvoicePaper({
                   <p className="truncate text-xs text-muted-foreground tabular-nums">
                     {line.quantity} × {formatIdr(line.unitIdr)}
                     {line.vatPercentage ? ` · VAT ${line.vatPercentage}%` : ""}
-                    {line.pph23Percentage ? ` · PPH 23 ${line.pph23Percentage}%` : ""}
+                    {line.pph23Percentage ? ` · PPh 23 ${line.pph23Percentage}%` : ""}
                   </p>
                   {line.container ? (
                     <p className="truncate text-xs text-muted-foreground">{line.container}</p>
@@ -146,7 +143,7 @@ export function InvoicePaper({
 
       <dl className="space-y-1.5 px-5 pt-4 pb-5 text-sm sm:px-6">
         <div className="flex justify-between gap-4">
-          <dt className="text-muted-foreground">Gross</dt>
+          <dt className="text-muted-foreground">Subtotal</dt>
           <dd className="tabular-nums">{formatIdr(totals.gross)}</dd>
         </div>
         <div className="flex justify-between gap-4">
@@ -154,11 +151,11 @@ export function InvoicePaper({
           <dd className="tabular-nums">+ {formatIdr(totals.vatAmount)}</dd>
         </div>
         <div className="flex justify-between gap-4">
-          <dt className="text-muted-foreground">PPH 23 withheld</dt>
+          <dt className="text-muted-foreground">PPh 23</dt>
           <dd className="tabular-nums">− {formatIdr(totals.pph23Amount)}</dd>
         </div>
         <div className="mt-3 flex items-end justify-between gap-4 rounded-lg brand-fill px-4 py-3 text-primary-foreground">
-          <dt className="text-sm font-medium">To pay the vendor</dt>
+          <dt className="text-sm font-medium">Amount payable</dt>
           <dd className="text-lg font-semibold tracking-tight tabular-nums">{formatIdr(totals.net)}</dd>
         </div>
       </dl>

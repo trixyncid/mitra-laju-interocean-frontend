@@ -51,6 +51,7 @@ function createContainerLookupService(kind: ContainerLookupKind) {
         pagination,
       }
     },
+    getById: async (id: string) => apiClient.get<ContainerLookup>(`${basePath}/${id}`),
     create: async (payload: Pick<ContainerLookup, "name"> & { isActive?: boolean }) => {
       return apiClient.post<ContainerLookup>(basePath, payload)
     },

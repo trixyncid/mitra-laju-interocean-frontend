@@ -21,7 +21,7 @@ export const pageCard = cn(glassPanel, "p-5 lg:p-7")
 export const tableShell = "overflow-x-auto rounded-lg border border-border bg-card shadow-elev-1"
 
 export const tableSearchInput =
-  "h-10 w-full max-w-xl cursor-text caret-primary rounded-full border-transparent bg-muted px-5 text-[15px] shadow-none placeholder:text-muted-foreground transition-[color,background-color,border-color,box-shadow] duration-200 hover:bg-accent focus-visible:border-input focus-visible:bg-card focus-visible:ring-[3px] focus-visible:ring-ring/10"
+  "h-10 w-full max-w-xl cursor-text caret-primary rounded-full border-transparent bg-muted px-5 text-[15px] shadow-none placeholder:text-muted-foreground transition-[color,background-color,border-color,box-shadow] duration-200 hover:bg-accent focus-visible:border-input focus-visible:bg-card focus-visible:ring-[3px] focus-visible:ring-ring/40"
 
 /** Outline controls (selects, date pickers) on card surfaces. */
 export const glassControl =

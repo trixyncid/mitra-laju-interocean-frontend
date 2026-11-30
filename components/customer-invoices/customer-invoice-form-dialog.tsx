@@ -20,6 +20,7 @@ import { Loader2 } from "lucide-react"
 import { formatIdr } from "@/components/dashboard/overview-card"
 import { invoiceBillTo } from "@/components/customer-invoices/invoice-bill-to"
 import { invoiceTotals, todayDateOnly, toDateOnly } from "@/components/customer-invoices/invoice-format"
+import { PaymentStatusField } from "@/components/vendor-invoices/payment-status-field"
 import { InvoicePrintSheet } from "@/components/customer-invoices/invoice-print-sheet"
 import { ScaledPage } from "@/components/customer-invoices/scaled-page"
 import { SearchableCombobox } from "@/components/searchable-combobox"
@@ -37,6 +38,9 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { TextField } from "@/components/ui/text-field"
 import { useCreateCustomerInvoice, useCustomerBillTo, useNextInvoiceNumber, useUpdateCustomerInvoice } from "@/hooks/use-customer-invoices"
+import { useCompany } from "@/hooks/use-company"
+import { invoiceCompany } from "@/lib/company-letterhead"
+import { MissingCompanyDetails } from "@/components/company/company-readiness"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 import { useSales, useSalesSearch } from "@/hooks/use-sales"
 import type {
@@ -49,15 +53,11 @@ import type {
 import { cn, vendorInvoiceLineGross } from "@/lib/utils"
 
 const NONE = "-"
+const NO_CHARGES = "Select at least one charge to bill"
 
 const TYPE_OPTIONS: { value: CustomerInvoiceType; title: string; body: string; icon: typeof IconFileInvoice }[] = [
   { value: "INVOICE", title: "Invoice", body: "Charges for the work.", icon: IconFileInvoice },
   { value: "REIMBURSEMENT", title: "Reimbursement", body: "Costs paid on the customer's behalf.", icon: IconReceiptRefund },
-]
-
-const STATUS_OPTIONS: { value: CustomerInvoiceStatus; label: string }[] = [
-  { value: "UNPAID", label: "Unpaid" },
-  { value: "PAID", label: "Paid" },
 ]
 
 type EditableInvoice = (SalesCustomerInvoice | CustomerInvoice) & { salesId?: string }
@@ -67,7 +67,7 @@ type FormState = {
   type: CustomerInvoiceType
   /** null = untouched, so the number keeps following the sales number. */
   number: string | null
-  /** null = untouched, so every unbilled selling is billed. */
+  /** null = untouched, so every unbilled charge is billed. */
   sellingIds: string[] | null
   invoiceDate: string
   taxInvoice: string
@@ -155,10 +155,13 @@ export function CustomerInvoiceFormDialog({
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setValues((current) => ({ ...current, [key]: value }))
 
-  const toggleLine = (id: string) => {
-    setErrors((current) => ({ ...current, sellings: undefined }))
-    set("sellingIds", selected.has(id) ? selectedIds.filter((x) => x !== id) : [...selectedIds, id])
+  // Checked as the user goes, so the message shows next to the list at once.
+  const setSelection = (ids: string[]) => {
+    setErrors((current) => ({ ...current, sellings: ids.length ? undefined : NO_CHARGES }))
+    set("sellingIds", ids)
   }
+  const toggleLine = (id: string) =>
+    setSelection(selected.has(id) ? selectedIds.filter((x) => x !== id) : [...selectedIds, id])
 
   const salesItems = (() => {
     const items = (salesOptions.data?.items ?? []).map((job) => ({
@@ -173,6 +176,9 @@ export function CustomerInvoiceFormDialog({
 
   // The invoice as it will print, rebuilt from the form on every change.
   const billedCustomer = sales?.customer ?? sales?.shipment?.customerCode ?? null
+  // A new invoice prints the current details; an issued one keeps its own copy.
+  const companyQuery = useCompany()
+  const company = invoiceCompany(companyQuery.data, mode === "edit" && invoice && "companySnapshot" in invoice ? invoice.companySnapshot : null)
   const customerQuery = useCustomerBillTo(open ? (sales?.customer?.id ?? sales?.shipment?.customerCodeId ?? "") : "")
   const previewLines = billable.filter((line) => selected.has(line.id))
   const previewInvoice: CustomerInvoice | null = sales
@@ -203,7 +209,7 @@ export function CustomerInvoiceFormDialog({
         customerInvoiceType: values.type,
         customerInvoiceDate: values.invoiceDate || null,
         customerInvoiceStatus: values.status,
-        paymentDate: values.paymentDate || null,
+        paymentDate: values.status === "PAID" ? values.paymentDate || null : null,
         taxInvoice: blank(values.taxInvoice),
         taxInvoiceDate: values.taxInvoiceDate || null,
         remarks: blank(values.remarks),
@@ -216,7 +222,7 @@ export function CustomerInvoiceFormDialog({
     const nextErrors: typeof errors = {}
     if (!salesId) nextErrors.sales = "Choose the sales job to bill"
     if (!number.trim()) nextErrors.number = "Invoice number is required"
-    if (selectedIds.length === 0) nextErrors.sellings = "Select at least one selling to bill"
+    if (selectedIds.length === 0) nextErrors.sellings = NO_CHARGES
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
 
@@ -262,6 +268,7 @@ export function CustomerInvoiceFormDialog({
           <Switch checked={letterhead} onCheckedChange={setLetterhead} aria-label="Show letterhead" />
         </label>
       </div>
+      {mode === "create" ? <MissingCompanyDetails missing={companyQuery.data?.missing} newTab /> : null}
       {previewInvoice ? (
         previewLines.length ? (
           <ScaledPage>
@@ -270,11 +277,12 @@ export function CustomerInvoiceFormDialog({
               lines={previewLines}
               billTo={invoiceBillTo(billedCustomer, customerQuery.data)}
               letterhead={letterhead}
+              company={company}
             />
           </ScaledPage>
         ) : (
           <p className="rounded-xl bg-card px-3 py-10 text-center text-sm text-muted-foreground">
-            Tick at least one selling to see the invoice.
+            Tick at least one charge to see the invoice.
           </p>
         )
       ) : (
@@ -319,8 +327,8 @@ export function CustomerInvoiceFormDialog({
             <div className="min-w-0 flex-1">
               <SheetTitle className="text-lg">{title}</SheetTitle>
               <SheetDescription className="hidden sm:block">
-                Bill the customer for sellings in {sales ? sales.salesNumber : "a sales job"}. The amount comes from the
-                sellings you tick.
+                Bill the customer for charges in {sales ? sales.salesNumber : "a sales job"}. The amount comes from the
+                charges you tick.
               </SheetDescription>
             </div>
             <div role="tablist" aria-label="View" className="flex rounded-full bg-muted p-1 lg:hidden">
@@ -430,12 +438,13 @@ export function CustomerInvoiceFormDialog({
                     id="invoice-number"
                     value={number}
                     onChange={(event) => {
-                      setErrors((current) => ({ ...current, number: undefined }))
-                      set("number", event.target.value)
+                      const next = event.target.value
+                      setErrors((current) => ({ ...current, number: next.trim() ? undefined : "Invoice number is required" }))
+                      set("number", next)
                     }}
                     placeholder={salesId ? "Loading…" : "Choose a sales job first"}
                     aria-invalid={Boolean(errors.number) || undefined}
-                    className="h-11 w-full rounded-lg border border-input bg-card px-3.5 font-mono text-[15px] font-semibold text-foreground placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:text-muted-foreground shadow-[inset_0_1px_2px_rgba(var(--mli-ink-rgb),0.06)] outline-none transition-[border-color,box-shadow] focus:border-ring focus:ring-[3px] focus:ring-ring/15 aria-invalid:border-destructive"
+                    className="h-11 w-full rounded-lg border border-input bg-card px-3.5 font-mono text-[15px] font-semibold text-foreground placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:text-muted-foreground shadow-[inset_0_1px_2px_rgba(var(--mli-ink-rgb),0.06)] outline-none transition-[border-color,box-shadow] focus:border-ring focus:ring-[3px] focus:ring-ring/40 aria-invalid:border-destructive"
                   />
                   {mode === "create" && suggestion.isFetching && values.number === null ? (
                     <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
@@ -475,12 +484,12 @@ export function CustomerInvoiceFormDialog({
               <fieldset className="min-w-0">
                 <legend className="mb-2 flex w-full items-center justify-between gap-2 text-sm font-medium text-foreground">
                   <span>
-                    Sellings to bill <span className="text-destructive">*</span>
+                    Charges to bill <span className="text-destructive">*</span>
                   </span>
                   {billable.length > 1 && !linesLocked ? (
                     <button
                       type="button"
-                      onClick={() => set("sellingIds", selectedIds.length === billable.length ? [] : billable.map((line) => line.id))}
+                      onClick={() => setSelection(selectedIds.length === billable.length ? [] : billable.map((line) => line.id))}
                       className="cursor-pointer text-xs font-medium text-primary hover:underline"
                     >
                       {selectedIds.length === billable.length ? "Clear all" : "Select all"}
@@ -490,19 +499,19 @@ export function CustomerInvoiceFormDialog({
                 {linesLocked ? (
                   <p className="mb-2 flex items-center gap-2 rounded-lg bg-muted/70 px-3 py-2 text-xs text-muted-foreground">
                     <IconLock className="size-3.5 shrink-0" />
-                    This invoice is paid, so its sellings are locked. Mark it unpaid to change them.
+                    This invoice is paid, so its charges are locked. Mark it unpaid to change them.
                   </p>
                 ) : null}
-                <div role="group" aria-label="Sellings to bill" className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
+                <div role="group" aria-label="Charges to bill" className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
                   {!salesId ? (
                     <p className="rounded-xl bg-muted/70 px-3 py-5 text-center text-sm text-muted-foreground">
-                      Choose a sales job to see its sellings.
+                      Choose a sales job to see its charges.
                     </p>
                   ) : salesQuery.isLoading ? (
                     <p className="py-5 text-center text-sm text-muted-foreground">Loading…</p>
                   ) : billable.length === 0 ? (
                     <p className="rounded-xl bg-muted/70 px-3 py-5 text-center text-sm text-muted-foreground">
-                      {sellings.length ? "Every selling in this job is already billed." : "This job has no sellings yet. Add them first."}
+                      {sellings.length ? "Every charge in this job is already billed." : "This job has no charges yet. Add them first."}
                     </p>
                   ) : (
                     billable.map((line) => {
@@ -545,7 +554,7 @@ export function CustomerInvoiceFormDialog({
                 {errors.sellings ? <p className="mt-1.5 text-xs text-destructive">{errors.sellings}</p> : null}
                 {billedElsewhere.length ? (
                   <p className="mt-2 px-1 text-xs text-muted-foreground">
-                    {billedElsewhere.length} other selling{billedElsewhere.length === 1 ? " is" : "s are"} already on{" "}
+                    {billedElsewhere.length} other charge{billedElsewhere.length === 1 ? " is" : "s are"} already on{" "}
                     {[...new Set(billedElsewhere.map((line) => line.customerInvoice!.customerInvoiceNumber))].join(", ")}.
                   </p>
                 ) : null}
@@ -565,7 +574,7 @@ export function CustomerInvoiceFormDialog({
                   ) : null}
                   {totals.pph23 ? (
                     <div className="flex justify-between gap-3">
-                      <dt className="text-muted-foreground">PPh 23 withheld</dt>
+                      <dt className="text-muted-foreground">PPh 23</dt>
                       <dd className="tabular-nums">− {formatIdr(totals.pph23)}</dd>
                     </div>
                   ) : null}
@@ -599,44 +608,14 @@ export function CustomerInvoiceFormDialog({
                 />
               </div>
 
-              <fieldset className="space-y-3">
-                <legend className="mb-2 text-sm font-medium text-foreground">Payment</legend>
-                <div role="radiogroup" aria-label="Payment status" className="inline-flex rounded-full bg-muted p-1">
-                  {STATUS_OPTIONS.map((option) => {
-                    const active = values.status === option.value
-                    return (
-                      <button
-                        key={option.value}
-                        type="button"
-                        role="radio"
-                        aria-checked={active}
-                        onClick={() =>
-                          setValues((current) => ({
-                            ...current,
-                            status: option.value,
-                            paymentDate: option.value === "PAID" ? current.paymentDate || todayDateOnly() : "",
-                          }))
-                        }
-                        className={cn(
-                          "h-8 cursor-pointer rounded-full px-4 text-[13px] font-medium transition-colors",
-                          active ? "brand-fill" : "text-muted-foreground hover:text-foreground"
-                        )}
-                      >
-                        {option.label}
-                      </button>
-                    )
-                  })}
-                </div>
-                {values.status === "PAID" ? (
-                  <DatePicker
-                    id="payment-date"
-                    label="Payment date"
-                    value={values.paymentDate}
-                    onValueChange={(value) => set("paymentDate", value)}
-                    className="sm:max-w-[calc(50%-0.5rem)]"
-                  />
-                ) : null}
-              </fieldset>
+              <PaymentStatusField
+                id="payment-date"
+                paid={values.status === "PAID"}
+                paymentDate={values.paymentDate}
+                onChange={(next) =>
+                  setValues((current) => ({ ...current, status: next.paid ? "PAID" : "UNPAID", paymentDate: next.paymentDate }))
+                }
+              />
 
               <TextField
                 label="Remarks"
@@ -660,7 +639,7 @@ export function CustomerInvoiceFormDialog({
 
           <SheetFooter className="mt-0 flex-row items-center justify-end gap-2 border-t border-border px-5 py-3 sm:px-6">
             {mode === "edit" && invoice ? (
-              <Button asChild type="button" variant="ghost" className="mr-auto">
+              <Button asChild type="button" variant="outline" className="mr-auto">
                 <Link href={`/dashboard/customer-invoices/${invoice.id}/print`}>
                   <IconPrinter className="size-4" />
                   Print saved invoice

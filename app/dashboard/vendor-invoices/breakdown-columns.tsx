@@ -1,8 +1,7 @@
 "use client"
 
+import { formatIdr } from "@/components/dashboard/overview-card"
 import { ColumnDef } from "@tanstack/react-table"
-import { Info } from "lucide-react"
-import Link from "next/link"
 
 import { RecordLink } from "@/components/record-link"
 import type { VendorInvoiceBreakdownListItem } from "@/services/vendor-invoice.service"
@@ -18,9 +17,6 @@ import {
 } from "@/lib/data-table"
 import { vendorInvoiceLineGross, localDate } from "@/lib/utils"
 
-function formatIdr(value: number) {
-  return value.toLocaleString("id-ID", { style: "currency", currency: "IDR" })
-}
 
 export const breakdownColumns: ColumnDef<VendorInvoiceBreakdownListItem>[] = [
   {
@@ -30,13 +26,14 @@ export const breakdownColumns: ColumnDef<VendorInvoiceBreakdownListItem>[] = [
     ...textSort,
     cell: ({ row }) => (
       <div className="min-w-0 max-w-[240px]">
-        <Link
+        <RecordLink
+          module="VENDOR_INVOICE"
           href={`/dashboard/vendor-invoices/${row.original.vendorInvoiceId}`}
-          className={`${primaryText} flex items-center gap-x-1 hover:underline`}
+          view={{ type: "vendorInvoice", id: row.original.vendorInvoiceId, title: row.original.vendorInvoice.vendorInvoiceNumber }}
+          className={`${primaryText} block truncate hover:underline`}
         >
-          <span className="truncate">{row.original.productDescription}</span>
-          <Info className="size-3.5 shrink-0 text-muted-foreground" />
-        </Link>
+          {row.original.productDescription}
+        </RecordLink>
         {row.original.containerNumber ? (
           <p className="truncate text-xs text-muted-foreground">
             Ctr. {row.original.containerNumber}
@@ -55,11 +52,21 @@ export const breakdownColumns: ColumnDef<VendorInvoiceBreakdownListItem>[] = [
     id: "vendor",
     accessorFn: (row) => row.vendorInvoice.vendor?.vendorName ?? "",
     header: () => <ColumnFilterHeader field="vendor" sortKey="vendor" label="Vendor" />,
-    cell: ({ row }) => (
-      <span className={secondaryText}>
-        {row.original.vendorInvoice.vendor?.vendorName ?? "—"}
-      </span>
-    ),
+    cell: ({ row }) => {
+      const { vendor, vendorId } = row.original.vendorInvoice
+      return vendor ? (
+        <RecordLink
+          module="VENDOR"
+          href={`/dashboard/vendors/${vendorId}`}
+          view={{ type: "vendor", id: vendorId, title: vendor.vendorName }}
+          className={`${secondaryText} hover:underline`}
+        >
+          {vendor.vendorName}
+        </RecordLink>
+      ) : (
+        <span className={secondaryText}>—</span>
+      )
+    },
   },
   {
     id: "vendorInvoiceNumber",
@@ -67,12 +74,14 @@ export const breakdownColumns: ColumnDef<VendorInvoiceBreakdownListItem>[] = [
     header: () => <ColumnFilterHeader field="invoiceMonth" sortKey="invoiceDate" label="Invoice # / date" />,
     cell: ({ row }) => (
       <div className="min-w-0">
-        <Link
+        <RecordLink
+          module="VENDOR_INVOICE"
           href={`/dashboard/vendor-invoices/${row.original.vendorInvoiceId}`}
+          view={{ type: "vendorInvoice", id: row.original.vendorInvoiceId, title: row.original.vendorInvoice.vendorInvoiceNumber }}
           className={`${secondaryText} hover:underline`}
         >
           {row.original.vendorInvoice.vendorInvoiceNumber || "—"}
-        </Link>
+        </RecordLink>
         {row.original.vendorInvoice.vendorInvoiceDate ? (
           <p className="text-xs text-muted-foreground">
             {localDate(row.original.vendorInvoice.vendorInvoiceDate)}
@@ -95,7 +104,7 @@ export const breakdownColumns: ColumnDef<VendorInvoiceBreakdownListItem>[] = [
   {
     id: "amount",
     accessorFn: (row) => vendorInvoiceLineGross(row),
-    header: ({ column }) => sortHeader(column, "Line total"),
+    header: ({ column }) => sortHeader(column, "Charge total"),
     ...numberSort,
     cell: ({ row }) => (
       <span className={secondaryText}>
@@ -110,7 +119,8 @@ export const breakdownColumns: ColumnDef<VendorInvoiceBreakdownListItem>[] = [
     cell: ({ row }) =>
       row.original.costing ? (
         <RecordLink module="COSTING"
-          href={`/dashboard/costings?costing=${row.original.costing.id}`}
+          href={`/dashboard/costings/${row.original.costing.id}`}
+          view={{ type: "costing", id: row.original.costing.id }}
           className={`${secondaryText} block max-w-[14rem] truncate hover:underline`}
           title={row.original.costing.costingDescription ?? row.original.productDescription}
         >

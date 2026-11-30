@@ -215,7 +215,7 @@ export function ShipmentServicesField({
         </p>
       )}
 
-      <Button type="button" variant="outline" size="sm" onClick={() => onChange([...value, emptyServiceLine()])}>
+      <Button type="button" variant="outline" onClick={() => onChange([...value, emptyServiceLine()])}>
         <IconPlus className="size-4" />
         Add service
       </Button>

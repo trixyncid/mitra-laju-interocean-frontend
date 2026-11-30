@@ -282,7 +282,7 @@ export default function UserForm({
                 : "Save changes"
               : isPending
                 ? "Adding..."
-                : "Add person"}
+                : "Create user"}
           </Button>
           <Button
             type="button"

@@ -214,7 +214,7 @@ export function ColumnFilterMenu({ title, kind, facets, loading, error, selected
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={`Search ${title}`}
-            className="h-9 w-full rounded-full border border-border bg-card pr-3 pl-9 text-sm outline-none placeholder:text-muted-foreground focus:border-input focus:ring-[3px] focus:ring-ring/10"
+            className="h-9 w-full rounded-full border border-border bg-card pr-3 pl-9 text-sm outline-none placeholder:text-muted-foreground focus:border-input focus:ring-[3px] focus:ring-ring/40"
           />
         </label>
       </div>
@@ -327,14 +327,14 @@ export function ColumnFilterMenu({ title, kind, facets, loading, error, selected
       </div>
 
       <div className="flex items-center justify-between gap-2 border-t border-border p-2.5">
-        <Button type="button" variant="ghost" size="sm" disabled={!selected} onClick={() => onApply(null)}>
+        <Button type="button" variant="outline" disabled={!selected} onClick={() => onApply(null)}>
           Clear filter
         </Button>
         <div className="flex gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+          <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
           </Button>
-          <Button type="button" size="sm" disabled={nothingTicked || loading || error} onClick={apply} title={nothingTicked ? "Tick at least one value" : undefined}>
+          <Button type="button" disabled={nothingTicked || loading || error} onClick={apply} title={nothingTicked ? "Tick at least one value" : undefined}>
             Apply
           </Button>
         </div>

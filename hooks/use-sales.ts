@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import { autoLinkedNote } from "@/lib/auto-linked"
@@ -15,17 +15,7 @@ function invalidate(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: shipmentKeys.all })
 }
 
-export const useInfiniteSales = (params: Omit<SalesListParams, "page">, enabled = true) =>
-  useInfiniteQuery({
-    queryKey: [...salesKeys.lists(), "infinite", params],
-    queryFn: ({ pageParam }) => salesService.getAll({ ...params, page: pageParam }),
-    initialPageParam: 1,
-    getNextPageParam: (last) =>
-      last.pagination.page < last.pagination.totalPages ? last.pagination.page + 1 : undefined,
-    enabled,
-  })
-
-/** One page of jobs, for the table view (the split view loads batches instead). */
+/** One page of jobs, for the table. */
 export const useSalesPage = (params: SalesListParams, enabled = true) =>
   useQuery({
     queryKey: [...salesKeys.lists(), "page", params],

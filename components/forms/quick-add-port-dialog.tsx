@@ -76,7 +76,7 @@ export function QuickAddPortDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle>Add port</DialogTitle>
+          <DialogTitle>New port</DialogTitle>
           <DialogDescription>
             Create a port in master data and select it on this shipment.
           </DialogDescription>

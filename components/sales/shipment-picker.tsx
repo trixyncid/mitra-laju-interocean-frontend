@@ -67,7 +67,7 @@ export function ShipmentPicker({
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Search customer, vessel, booking or BL…"
           aria-invalid={Boolean(error)}
-          className="h-9 w-full rounded-full border border-border bg-card pl-10 pr-9 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:border-input focus:border-input focus:ring-[3px] focus:ring-ring/10 aria-invalid:border-destructive"
+          className="h-9 w-full rounded-full border border-border bg-card pl-10 pr-9 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:border-input focus:border-input focus:ring-[3px] focus:ring-ring/40 aria-invalid:border-destructive"
         />
         {isFetching ? (
           <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />

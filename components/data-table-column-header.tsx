@@ -27,9 +27,8 @@ export function DataTableColumnHeader<TData, TValue>({
     <Button
       type="button"
       variant="ghost"
-      size="sm"
       className={cn(
-        "-ml-3 h-8 cursor-pointer gap-1.5 px-3 font-medium hover:bg-[rgba(var(--mli-inset-rgb),0.7)]",
+        "-ml-3 cursor-pointer gap-1.5 px-3 font-medium hover:bg-[rgba(var(--mli-inset-rgb),0.7)]",
         className
       )}
       onClick={() => column.toggleSorting()}

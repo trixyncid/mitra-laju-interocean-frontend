@@ -15,8 +15,10 @@ import {
 } from "@tabler/icons-react"
 import { toast } from "sonner"
 
-import { InvoicePaper, formatIdr, type PaperLine } from "@/components/create-flow/invoice-paper"
+import { InvoicePaper, type PaperLine } from "@/components/create-flow/invoice-paper"
+import { formatIdr } from "@/components/dashboard/overview-card"
 import { QuickAddVendorDialog } from "@/components/forms/quick-add-vendor-dialog"
+import { PaymentStatusField } from "@/components/vendor-invoices/payment-status-field"
 import { Button } from "@/components/ui/button"
 import { DatePicker } from "@/components/ui/date-picker"
 import { FormLabel } from "@/components/ui/form-label"
@@ -124,6 +126,13 @@ function CardHeading({
   )
 }
 
+const TAX_FIELDS = ["currencyPrice", "vatPercentage", "pph23Percentage"] as const
+
+/** A charge whose rate or taxes differ from the defaults (IDR, no VAT, no PPh 23). */
+function hasCustomTaxes(line: Pick<DraftLine, (typeof TAX_FIELDS)[number]>) {
+  return toNumber(line.currencyPrice, 1) !== 1 || toNumber(line.vatPercentage) !== 0 || toNumber(line.pph23Percentage) !== 0
+}
+
 function toNumber(value: string | number, fallback = 0) {
   if (value === "" || value === null || value === undefined) return fallback
   const num = typeof value === "number" ? value : Number(value)
@@ -213,6 +222,7 @@ export default function VendorInvoiceCreateForm() {
       vendorInvoiceNumber: "",
       vendorInvoiceDate: "",
       vendorVessel: "",
+      paid: false,
       paymentDate: "",
       breakdowns: [emptyLine()] as DraftLine[],
     },
@@ -238,7 +248,7 @@ export default function VendorInvoiceCreateForm() {
         .filter((line) => line.productDescription.length > 0)
 
       if (cleaned.length === 0) {
-        toast.error("Add at least one line with a product / charge")
+        toast.error("Add at least one charge")
         return
       }
 
@@ -253,30 +263,24 @@ export default function VendorInvoiceCreateForm() {
           ...(value.vendorVessel.trim()
             ? { vendorVessel: value.vendorVessel.trim() }
             : {}),
-          ...(value.paymentDate ? { paymentDate: value.paymentDate } : {}),
+          ...(value.paid && value.paymentDate ? { paymentDate: value.paymentDate } : {}),
+          paid: value.paid,
           breakdowns: cleaned,
         })
-
-        const id = (created as { id?: string })?.id
-        if (id) {
-          router.push(`/dashboard/vendor-invoices/${id}`)
-        } else {
-          router.push("/dashboard/vendor-invoices")
-        }
-      } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : "Failed to create vendor invoice"
-        )
+        router.push(`/dashboard/vendor-invoices/${created.id}`)
+      } catch {
+        // The error toast comes from the app-wide mutation handler.
       }
     },
   })
 
   // The vendor search list changes as people type, so keep the picked name.
   const [pickedVendor, setPickedVendor] = useState<{ id: string; label: string } | null>(null)
-  const [openContainers, setOpenContainers] = useState<Set<string>>(() => new Set())
+  // Open container and "Taxes & currency" sections, keyed `${line.key}:container` / `${line.key}:tax`.
+  const [openSections, setOpenSections] = useState<Set<string>>(() => new Set())
 
-  function toggleContainer(key: string) {
-    setOpenContainers((current) => {
+  function toggleSection(key: string) {
+    setOpenSections((current) => {
       const next = new Set(current)
       if (next.has(key)) next.delete(key)
       else next.add(key)
@@ -325,7 +329,7 @@ export default function VendorInvoiceCreateForm() {
         number={values.vendorInvoiceNumber}
         invoiceDate={values.vendorInvoiceDate}
         vessel={values.vendorVessel}
-        paymentDate={values.paymentDate}
+        paymentDate={values.paid ? values.paymentDate : ""}
         lines={paperLines}
         totals={vendorInvoiceInvoiceTotals(values.breakdowns)}
       />
@@ -484,20 +488,6 @@ export default function VendorInvoiceCreateForm() {
                 )}
               </form.Field>
 
-              <form.Field name="paymentDate">
-                {(field) => (
-                  <DatePicker
-                    id={field.name}
-                    label="Payment date"
-                    value={field.state.value}
-                    onValueChange={field.handleChange}
-                    placeholder="Pick payment date"
-                    outputFormat="date-only"
-                    description="Leave empty if it is not paid yet."
-                  />
-                )}
-              </form.Field>
-
               <form.Field name="vendorVessel">
                 {(field) => (
                   <div className="sm:col-span-2">
@@ -511,6 +501,22 @@ export default function VendorInvoiceCreateForm() {
                   </div>
                 )}
               </form.Field>
+
+              <form.Subscribe selector={(state) => [state.values.paid, state.values.paymentDate] as const}>
+                {([paid, paymentDate]) => (
+                  <div className="sm:col-span-2">
+                    <PaymentStatusField
+                      id="paymentDate"
+                      paid={paid}
+                      paymentDate={paymentDate}
+                      onChange={(next) => {
+                        form.setFieldValue("paid", next.paid)
+                        form.setFieldValue("paymentDate", next.paymentDate)
+                      }}
+                    />
+                  </div>
+                )}
+              </form.Subscribe>
             </div>
           </section>
 
@@ -534,8 +540,8 @@ export default function VendorInvoiceCreateForm() {
               }
             />
             <p className="mb-4 rounded-lg bg-[rgba(var(--mli-inset-rgb),0.85)] px-3 py-2 text-xs text-muted-foreground">
-              Rate changes the price into IDR. Use 1 if the price is already in IDR. VAT is added
-              and PPH 23 is taken off for each charge.
+              Prices are in IDR with no VAT or PPh 23 unless you change them under Taxes &amp; currency.
+              VAT is added and PPh 23 is taken off for each charge.
             </p>
 
             <form.Field name="breakdowns" mode="array">
@@ -547,14 +553,15 @@ export default function VendorInvoiceCreateForm() {
                   arrayField.pushValue(line)
                   setPendingFocusKey(line.key)
                   if (line.containerNumber.trim() || line.containerSizeId || line.containerTypeId) {
-                    toggleContainer(line.key)
+                    toggleSection(`${line.key}:container`)
                   }
+                  if (hasCustomTaxes(line)) toggleSection(`${line.key}:tax`)
                 }
 
                 return (
                   <div className="space-y-3">
                     {arrayField.state.value.map((line, index) => {
-                      const containerOpen = openContainers.has(line.key)
+                      const containerOpen = openSections.has(`${line.key}:container`)
                       return (
                         <div
                           key={line.key}
@@ -572,7 +579,7 @@ export default function VendorInvoiceCreateForm() {
                             <Button
                               type="button"
                               variant="ghost"
-                              size="icon-sm"
+                              size="icon"
                               aria-label={`Copy charge ${index + 1}`}
                               title="Copy this charge"
                               onClick={() => addLine(line)}
@@ -582,7 +589,7 @@ export default function VendorInvoiceCreateForm() {
                             <Button
                               type="button"
                               variant="ghost"
-                              size="icon-sm"
+                              size="icon"
                               aria-label={`Remove charge ${index + 1}`}
                               title="Remove this charge"
                               className="text-destructive hover:text-destructive"
@@ -614,7 +621,7 @@ export default function VendorInvoiceCreateForm() {
                             )}
                           </form.Field>
 
-                          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
+                          <div className="mt-3 grid grid-cols-2 gap-3">
                             <form.Field
                               name={`breakdowns[${index}].quantity`}
                               validators={{
@@ -624,7 +631,7 @@ export default function VendorInvoiceCreateForm() {
                               {(field) => (
                                 <NumberField
                                   id={`line-${line.key}-quantity`}
-                                  label="Qty"
+                                  label="Quantity"
                                   required
                                   value={field.state.value}
                                   onValueChange={(value) =>
@@ -659,79 +666,93 @@ export default function VendorInvoiceCreateForm() {
                                 />
                               )}
                             </form.Field>
-
-                            <form.Field
-                              name={`breakdowns[${index}].currencyPrice`}
-                              validators={{
-                                onChange: zodOnChange(vendorInvoiceCurrencyPriceSchema),
-                              }}
-                            >
-                              {(field) => (
-                                <NumberField
-                                  id={`line-${line.key}-currencyPrice`}
-                                  label="Rate"
-                                  required
-                                  value={field.state.value}
-                                  onValueChange={(value) =>
-                                    field.handleChange(
-                                      value === "" ? "" : String(value)
-                                    )
-                                  }
-                                  error={fieldError(field.state.meta.errors)}
-                                />
-                              )}
-                            </form.Field>
-
-                            <form.Field
-                              name={`breakdowns[${index}].vatPercentage`}
-                              validators={{
-                                onChange: zodOnChange(vendorInvoiceBreakdownVatSchema),
-                              }}
-                            >
-                              {(field) => (
-                                <NumberField
-                                  id={`line-${line.key}-vatPercentage`}
-                                  label="VAT %"
-                                  required
-                                  value={field.state.value}
-                                  onValueChange={(value) =>
-                                    field.handleChange(
-                                      value === "" ? "" : String(value)
-                                    )
-                                  }
-                                  error={fieldError(field.state.meta.errors)}
-                                  useGrouping={false}
-                                  maximumFractionDigits={2}
-                                  placeholder="0"
-                                />
-                              )}
-                            </form.Field>
-
-                            <form.Field
-                              name={`breakdowns[${index}].pph23Percentage`}
-                              validators={{
-                                onChange: zodOnChange(vendorInvoiceBreakdownPph23Schema),
-                              }}
-                            >
-                              {(field) => (
-                                <NumberField
-                                  id={`line-${line.key}-pph23Percentage`}
-                                  label="PPH 23 %"
-                                  required
-                                  value={field.state.value}
-                                  onValueChange={(value) =>
-                                    field.handleChange(
-                                      value === "" ? "" : String(value)
-                                    )
-                                  }
-                                  error={fieldError(field.state.meta.errors)}
-                                  useGrouping={false}
-                                  maximumFractionDigits={2}
-                                  placeholder="0"
-                                />
-                              )}
-                            </form.Field>
                           </div>
+
+                          <form.Subscribe
+                            selector={(state) =>
+                              TAX_FIELDS.some(
+                                (key) => (state.fieldMeta[`breakdowns[${index}].${key}`]?.errors?.length ?? 0) > 0
+                              )
+                            }
+                          >
+                            {(hasTaxError) =>
+                              openSections.has(`${line.key}:tax`) || hasTaxError ? (
+                                <div className="mt-4 rounded-lg bg-[rgba(var(--mli-inset-rgb),0.85)] p-3">
+                                  <p className="mb-1 text-xs font-medium text-muted-foreground">Taxes &amp; currency</p>
+                                  <div className="grid gap-3 sm:grid-cols-3">
+                                    <form.Field
+                                      name={`breakdowns[${index}].currencyPrice`}
+                                      validators={{
+                                        onChange: zodOnChange(vendorInvoiceCurrencyPriceSchema),
+                                      }}
+                                    >
+                                      {(field) => (
+                                        <NumberField
+                                          id={`line-${line.key}-currencyPrice`}
+                                          label="Exchange rate (1 = IDR)"
+                                          value={field.state.value}
+                                          onValueChange={(value) =>
+                                            field.handleChange(
+                                              value === "" ? "" : String(value)
+                                            )
+                                          }
+                                          error={fieldError(field.state.meta.errors)}
+                                        />
+                                      )}
+                                    </form.Field>
+
+                                    <form.Field
+                                      name={`breakdowns[${index}].vatPercentage`}
+                                      validators={{
+                                        onChange: zodOnChange(vendorInvoiceBreakdownVatSchema),
+                                      }}
+                                    >
+                                      {(field) => (
+                                        <NumberField
+                                          id={`line-${line.key}-vatPercentage`}
+                                          label="VAT %"
+                                          value={field.state.value}
+                                          onValueChange={(value) =>
+                                            field.handleChange(
+                                              value === "" ? "" : String(value)
+                                            )
+                                          }
+                                          error={fieldError(field.state.meta.errors)}
+                                          useGrouping={false}
+                                          maximumFractionDigits={2}
+                                          placeholder="0"
+                                        />
+                                      )}
+                                    </form.Field>
+
+                                    <form.Field
+                                      name={`breakdowns[${index}].pph23Percentage`}
+                                      validators={{
+                                        onChange: zodOnChange(vendorInvoiceBreakdownPph23Schema),
+                                      }}
+                                    >
+                                      {(field) => (
+                                        <NumberField
+                                          id={`line-${line.key}-pph23Percentage`}
+                                          label="PPh 23 %"
+                                          value={field.state.value}
+                                          onValueChange={(value) =>
+                                            field.handleChange(
+                                              value === "" ? "" : String(value)
+                                            )
+                                          }
+                                          error={fieldError(field.state.meta.errors)}
+                                          useGrouping={false}
+                                          maximumFractionDigits={2}
+                                          placeholder="0"
+                                        />
+                                      )}
+                                    </form.Field>
+                                  </div>
+                                </div>
+                              ) : null
+                            }
+                          </form.Subscribe>
 
                           {containerOpen ? (
                             <div className="mt-4 rounded-lg bg-[rgba(var(--mli-inset-rgb),0.85)] p-3">
@@ -852,13 +873,31 @@ export default function VendorInvoiceCreateForm() {
                                 vatPercentage: toNumber(row?.vatPercentage ?? "", 0),
                                 pph23Percentage: toNumber(row?.pph23Percentage ?? "", 0),
                               })
+                              const taxOpen = openSections.has(`${line.key}:tax`)
+                              const toggleClass =
+                                "inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-primary hover:bg-[rgba(var(--mli-brand-rgb),0.08)]"
                               return (
-                                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+                                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/70 pt-3">
                                   <button
                                     type="button"
-                                    onClick={() => toggleContainer(line.key)}
+                                    onClick={() => toggleSection(`${line.key}:tax`)}
+                                    aria-expanded={taxOpen}
+                                    className={toggleClass}
+                                  >
+                                    <IconChevronDown
+                                      className={cn("size-3.5 transition-transform", taxOpen && "rotate-180")}
+                                    />
+                                    {taxOpen
+                                      ? "Hide taxes & currency"
+                                      : row && hasCustomTaxes(row)
+                                        ? `Rate ${toNumber(row.currencyPrice, 1)} · VAT ${toNumber(row.vatPercentage)}% · PPh 23 ${toNumber(row.pph23Percentage)}%`
+                                        : "Taxes & currency (IDR, no tax)"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleSection(`${line.key}:container`)}
                                     aria-expanded={containerOpen}
-                                    className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-primary hover:bg-[rgba(var(--mli-brand-rgb),0.08)]"
+                                    className={toggleClass}
                                   >
                                     <IconChevronDown
                                       className={cn("size-3.5 transition-transform", containerOpen && "rotate-180")}
@@ -869,7 +908,7 @@ export default function VendorInvoiceCreateForm() {
                                         ? "Show container"
                                         : "Add container (optional)"}
                                   </button>
-                                  <p className="text-sm text-muted-foreground">
+                                  <p className="ml-auto text-sm text-muted-foreground">
                                     Charge total{" "}
                                     <span className="font-semibold text-foreground tabular-nums">
                                       {formatIdr(net)}
@@ -886,7 +925,7 @@ export default function VendorInvoiceCreateForm() {
                     <Button
                       type="button"
                       variant="outline"
-                      className="h-12 w-full border-dashed"
+                      className="w-full border-dashed"
                       onClick={() => addLine()}
                     >
                       <IconPlus className="size-4" />
@@ -907,7 +946,7 @@ export default function VendorInvoiceCreateForm() {
           <div className="sticky bottom-3 z-20 lg:hidden">
             <div className="flex items-center gap-3 rounded-2xl surface p-3 shadow-elev-3">
               <div className="min-w-0 flex-1">
-                <p className="text-xs text-muted-foreground">To pay the vendor</p>
+                <p className="text-xs text-muted-foreground">Amount payable</p>
                 <form.Subscribe selector={(state) => vendorInvoiceInvoiceTotals(state.values.breakdowns).net}>
                   {(net) => (
                     <p className="truncate text-base font-semibold text-foreground tabular-nums">
@@ -926,14 +965,17 @@ export default function VendorInvoiceCreateForm() {
         <aside className="hidden space-y-4 lg:sticky lg:top-24 lg:block">
           {paper}
           <div className="flex gap-2">
-            <Button type="submit" size="lg" className="flex-1" disabled={createVendorInvoice.isPending}>
+            <Button type="submit" className="flex-1" disabled={createVendorInvoice.isPending}>
               {createVendorInvoice.isPending ? "Saving…" : "Create vendor invoice"}
             </Button>
             <Button
               type="button"
               variant="outline"
-              size="lg"
-              onClick={() => router.push("/dashboard/vendor-invoices")}
+              onClick={() => {
+                const entered = form.state.values.breakdowns.some((line) => line.productDescription.trim() || line.price)
+                if (entered && !window.confirm("Discard this invoice? The charges you entered will be lost.")) return
+                router.push("/dashboard/vendor-invoices")
+              }}
             >
               Cancel
             </Button>

@@ -10,7 +10,7 @@ import { useCostingsQuery } from "@/hooks/use-costings"
 import { costingLabel, type Costing } from "@/lib/types/costing"
 import { cn, vendorInvoiceLineGross } from "@/lib/utils"
 
-/** Pick any number of costings that aren't recovered through a selling yet. */
+/** Pick any number of costs that aren't charged on a selling yet. */
 export function CostingMultiPicker({
   selected,
   onChange,
@@ -56,7 +56,7 @@ export function CostingMultiPicker({
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search costing, vendor or sales number…"
-            className="h-9 w-full rounded-full border border-border bg-card pl-10 pr-9 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:border-input focus:border-input focus:ring-[3px] focus:ring-ring/10"
+            className="h-9 w-full rounded-full border border-border bg-card pl-10 pr-9 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:border-input focus:border-input focus:ring-[3px] focus:ring-ring/40"
           />
           {isFetching ? (
             <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
@@ -83,8 +83,8 @@ export function CostingMultiPicker({
         ) : options.length === 0 ? (
           <p className="rounded-xl bg-muted/70 px-3 py-5 text-center text-sm text-muted-foreground">
             {scopedToJob
-              ? "No unlinked costings on this sales job. Turn off “Same sales job only” to see all."
-              : "No unlinked costings found."}
+              ? "No free costs on this sales job. Turn off “Same sales job only” to see all."
+              : "No free costs found."}
           </p>
         ) : (
           options.map((costing) => {

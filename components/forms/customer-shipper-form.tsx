@@ -106,9 +106,9 @@ export default function CustomerShipperForm({
 
     const defaultTrigger =
         mode === "edit" ? (
-            <Button variant="outline" size="sm">Edit</Button>
+            <Button variant="outline" aria-label={`Edit shipper ${name ?? ""}`.trim()}>Edit</Button>
         ) : (
-            <Button variant="outline" size="sm"><IconPlus /> Shipper</Button>
+            <Button variant="outline"><IconPlus /> Shipper</Button>
         )
 
     return (
@@ -129,7 +129,7 @@ export default function CustomerShipperForm({
                     }}
                 >
                     <DialogHeader>
-                        <DialogTitle>{ mode === "edit" ? "Edit Shipper" : "Create New Shipper"}</DialogTitle>
+                        <DialogTitle>{ mode === "edit" ? "Edit shipper" : "Add shipper"}</DialogTitle>
                         <DialogDescription>
                             {mode === "edit"
                                 ? "Update shipper details for this customer."
@@ -161,7 +161,7 @@ export default function CustomerShipperForm({
                                 {( field ) => (
                                     <div className="my-3">
                                         <TextField
-                                            label="Phone Number"
+                                            label="Phone number"
                                             id={field.name}
                                             name={field.name}
                                             value={field.state.value ?? ""}
@@ -215,15 +215,15 @@ export default function CustomerShipperForm({
                 <Dialog open={deleteOpen} onOpenChange={(next) => { if (deleteShipper.isPending) return; setDeleteOpen(next) }}>
                     {hideDeleteTrigger ? null : (
                         <DialogTrigger asChild>
-                                <Button variant="outline" size="icon-sm" aria-label="Delete shipper"><IconTrash className="text-[var(--mli-on-error-container)] hover:bg-[var(--mli-error-container)]" /></Button>
+                                <Button variant="ghost" size="icon" aria-label={`Delete shipper ${name ?? ""}`.trim()}><IconTrash className="text-[var(--mli-on-error-container)] hover:bg-[var(--mli-error-container)]" /></Button>
                         </DialogTrigger>
                     )}
                     <DialogContent>
                         <DialogHeader>
-                            <DialogTitle>Delete Shipper</DialogTitle>
+                            <DialogTitle>Delete shipper</DialogTitle>
                         </DialogHeader>
                         <DialogDescription>
-                            Are you sure you want to delete this shipper? It will remove all locations and contacts associated with this shipper. This action cannot be undone.
+                            Delete shipper {name}? Its places and contacts are deleted too. This cannot be undone.
                         </DialogDescription>
                         <DialogFooter>
                             <DeleteConfirmButton
@@ -237,7 +237,7 @@ export default function CustomerShipperForm({
                                 }}
                             />
                             <DialogClose asChild>
-                                <Button variant="secondary" disabled={deleteShipper.isPending}>Cancel</Button>
+                                <Button variant="outline" disabled={deleteShipper.isPending}>Cancel</Button>
                             </DialogClose>
                         </DialogFooter>
                     </DialogContent>

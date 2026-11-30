@@ -2,6 +2,7 @@
 
 import Image from "next/image"
 import { motion } from "motion/react"
+import { Loader2Icon } from "lucide-react"
 
 import { SupportedByTrixync } from "@/components/brand/trixync-mark"
 import { LoginForm } from "@/components/forms/login-form"
@@ -30,7 +31,11 @@ export default function LoginPage() {
   const { isPending, isRedirecting, error } = useGuestOnly()
 
   if (isPending || isRedirecting) {
-    return <div className="min-h-svh bg-background" />
+    return (
+      <div className="flex min-h-svh items-center justify-center bg-background" role="status" aria-label="Loading">
+        <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
+      </div>
+    )
   }
 
   return (
@@ -72,7 +77,6 @@ export default function LoginPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
                   className="mt-3 border-destructive/30 text-destructive hover:bg-destructive/10"
                   onClick={() => window.location.reload()}
                 >

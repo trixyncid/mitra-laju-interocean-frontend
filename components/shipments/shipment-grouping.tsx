@@ -8,6 +8,7 @@ import { SHIPMENT_SORT_LABELS } from "@/app/dashboard/shipments/column-filter-fi
 import type { ColumnSort } from "@/components/column-filter/types"
 import type { AppliedTableFilters } from "@/components/data-table-toolbar"
 import { PermissionGate } from "@/components/permission-gate"
+import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,6 +23,9 @@ import { vesselLabel } from "@/lib/shipment-reference"
 import { cn } from "@/lib/utils"
 
 export type ShipmentGroupBy = "none" | "customer" | "vessel"
+
+/** An outline toolbar button that is switched on (a sort or grouping is applied). */
+const ACTIVE_TOOL = "bg-secondary text-primary hover:bg-secondary"
 
 const GROUP_OPTIONS: { value: ShipmentGroupBy; label: string }[] = [
   { value: "none", label: "No grouping" },
@@ -39,14 +43,14 @@ export type ShipmentGroup = {
   shipments: Shipment[]
 }
 
-/** The split view and the table share one grouping choice. */
+/** The table's grouping choice, remembered per browser. */
 export function useShipmentGroupBy() {
   return usePersistedChoice<ShipmentGroupBy>("mli:shipments:group", ["none", "customer", "vessel"], "none")
 }
 
 /**
  * Grouping sorts by the grouped field first, so a group's shipments arrive
- * together instead of scattering across batches or pages.
+ * together instead of scattering across pages.
  */
 export function groupSortParams(groupBy: ShipmentGroupBy, applied: AppliedTableFilters) {
   if (groupBy === "none") return {}
@@ -98,22 +102,19 @@ export function ShipmentGroupMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
+        <Button
           type="button"
+          variant="outline"
           aria-label="Group shipments"
           title="Group shipments"
-          className={cn(
-            "flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors",
-            active ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground hover:text-foreground",
-            className
-          )}
+          className={cn(active && ACTIVE_TOOL, className)}
         >
           <IconStack2 className="size-4" />
           {active ? GROUP_OPTIONS.find((option) => option.value === value)?.label : "Group"}
-        </button>
+        </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44">
-        <DropdownMenuLabel>Group by</DropdownMenuLabel>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuLabel>Group rows on this page by</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={value} onValueChange={(next) => onChange(next as ShipmentGroupBy)}>
           {GROUP_OPTIONS.map((option) => (
             <DropdownMenuRadioItem key={option.value} value={option.value}>
@@ -157,12 +158,12 @@ export function ShipmentQuickAddLink({
         title={`Add a shipment on ${vesselName}`}
         className={cn(
           "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted",
-          "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/20",
+          "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
           className
         )}
       >
         <IconPlus className="size-3.5" />
-        Quick Add
+        Quick add
       </Link>
     </PermissionGate>
   )
@@ -202,21 +203,16 @@ export function ShipmentSortMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
+        <Button
           type="button"
+          variant="outline"
           aria-label="Sort shipments"
           title="Sort shipments"
-          className={cn(
-            "flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium whitespace-nowrap transition-colors",
-            current !== "default"
-              ? "bg-secondary text-secondary-foreground"
-              : "bg-muted text-muted-foreground hover:text-foreground",
-            className
-          )}
+          className={cn(current !== "default" && ACTIVE_TOOL, className)}
         >
           <IconArrowsSort className="size-4" />
           {label}
-        </button>
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
         <DropdownMenuLabel>Sort by</DropdownMenuLabel>

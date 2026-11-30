@@ -11,7 +11,6 @@ import { authClient } from "@/lib/auth-client"
 import { resolveRoleHomePathAfterAuth } from "@/lib/role-home"
 import { loginEmailSchema, loginPasswordSchema } from "@/lib/schemas/login"
 import { zodOnChange } from "@/lib/zod-form"
-import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 
 const INVALID_CREDENTIALS_MESSAGE = "Invalid email or password"
@@ -78,7 +77,6 @@ export function LoginForm({
             message,
             field: isDeactivated ? "email" : "password",
           })
-          toast.error(message)
 
           requestAnimationFrame(() => {
             if (isDeactivated) {
@@ -90,7 +88,6 @@ export function LoginForm({
           return
         }
 
-        toast.success("Login successful")
         const { data: session } = await authClient.getSession()
         const homePath = await resolveRoleHomePathAfterAuth(session?.user)
         router.replace(homePath)
@@ -115,7 +112,7 @@ export function LoginForm({
   }
 
   const inputClass = isGlass
-    ? "h-11 rounded-full border-transparent bg-muted px-6 text-foreground shadow-none placeholder:text-muted-foreground hover:border-transparent focus-visible:border-input focus-visible:bg-card focus-visible:ring-ring/10"
+    ? "h-11 rounded-full border-transparent bg-muted px-6 text-foreground shadow-none placeholder:text-muted-foreground hover:border-transparent focus-visible:border-input focus-visible:bg-card focus-visible:ring-ring/40"
     : undefined
 
   return (
@@ -231,12 +228,11 @@ export function LoginForm({
         </form.Field>
         <Button
           type="submit"
-          size={isGlass ? "lg" : "default"}
           disabled={isSubmitting}
           className={cn(
             "hover:cursor-pointer",
             isGlass &&
-              "mt-2 h-11 w-full"
+              "mt-2 w-full"
           )}
         >
           {isSubmitting ? (

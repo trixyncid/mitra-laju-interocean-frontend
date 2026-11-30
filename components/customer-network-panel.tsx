@@ -204,7 +204,7 @@ function ContactRow({
 
       <div className="flex shrink-0 items-center gap-1.5">
         {whatsappUrl ? (
-          <Button variant="outline" size="icon-sm" asChild>
+          <Button variant="ghost" size="icon" asChild>
             <Link
               href={whatsappUrl}
               target="_blank"
@@ -295,7 +295,7 @@ function LocationSection({
               <>
             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon-sm" aria-label="Location actions">
+                <Button variant="ghost" size="icon" aria-label="Location actions">
                   <IconDotsVertical className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
@@ -478,7 +478,7 @@ function ShipperDetail({
           onClick={onBack}
         >
           <IconArrowLeft className="size-4" />
-          All shippers
+          Back to shippers
         </Button>
       ) : null}
 
@@ -535,7 +535,7 @@ function ShipperDetail({
               <>
             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon-sm" aria-label="Shipper actions">
+                <Button variant="ghost" size="icon" aria-label="Shipper actions">
                   <IconDotsVertical className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
@@ -663,7 +663,7 @@ export function CustomerNetworkPanel({
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-1">
-          <h2 className="text-headline-md font-semibold tracking-tight">Shipper network</h2>
+          <h2 className="text-headline-md font-semibold tracking-tight">Shippers &amp; places</h2>
           <p className="max-w-2xl text-sm text-muted-foreground">
             Pick a shipper. You will see its places and the people at each place.
           </p>

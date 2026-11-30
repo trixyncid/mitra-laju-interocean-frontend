@@ -1,8 +1,8 @@
 "use client"
 
-import Link from "next/link"
+import { BackLink } from "@/components/layout/back-link"
 import { use } from "react"
-import { IconArrowLeft, IconCalendar, IconClock, IconKey, IconMail, IconShieldCheck } from "@tabler/icons-react"
+import {IconCalendar, IconClock, IconKey, IconMail, IconShieldCheck} from "@tabler/icons-react"
 
 import UserForm from "@/components/forms/user-form"
 import ErrorPage from "@/components/error-page"
@@ -10,7 +10,6 @@ import TableSkeleton from "@/components/loading/table-skeleton"
 import { PermissionFallback } from "@/components/permission-fallback"
 import { ProfileAvatarUpload } from "@/components/profile-avatar-upload"
 import UserResetPasswordDialog from "@/components/user-reset-password-dialog"
-import { Button } from "@/components/ui/button"
 import { RoleChip } from "@/components/ui/role-chip"
 import { DashboardPage, DashboardPageCard } from "@/components/layout/dashboard-page"
 import { useRequireAdmin } from "@/hooks/use-require-admin"
@@ -82,10 +81,10 @@ export default function EditUserPage({
   if (!canEditUsers) {
     return (
       <PermissionFallback
-        title="Edit person"
+        title="Edit user"
         message="You cannot change people's accounts."
         backHref="/dashboard/users"
-        backLabel="Back to team"
+        backLabel="Back to users"
       />
     )
   }
@@ -105,19 +104,14 @@ export default function EditUserPage({
   }
 
   if (!user) {
-    return <ErrorPage title="Person not found" message="We could not load this account." />
+    return <ErrorPage title="User not found" message="We could not load this account." />
   }
 
   const active = user.isActive !== false
 
   return (
     <DashboardPage atmosphere>
-      <Button asChild variant="ghost" size="sm" className="-ml-2 mb-3 text-muted-foreground">
-        <Link href="/dashboard/users">
-          <IconArrowLeft className="size-4" />
-          Team
-        </Link>
-      </Button>
+      <BackLink href="/dashboard/users">Back to users</BackLink>
 
       <header className="surface relative mb-6 overflow-hidden rounded-3xl lg:mb-8">
         <div

@@ -6,8 +6,6 @@ import {
   ColumnDef,
   flexRender,
   getCoreRowModel,
-  getSortedRowModel,
-  type SortingState,
   useReactTable,
 } from "@tanstack/react-table"
 import type { Shipment } from "@/app/dashboard/shipments/columns"
@@ -36,6 +34,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox"
 import { glassControl, stickyActionCell, stickyActionHeaderCell, tableCellClass, tableHeaderCell, tableHeaderRow, tableRowClass, tableShell } from "@/lib/design"
 import { cn } from "@/lib/utils"
+import { useOptionalEntityHub } from "@/components/entities/entity-hub"
 import { isActionColumn } from "@/lib/data-table"
 
 interface DataTableProps {
@@ -75,7 +74,6 @@ export function DataTable({
   groupBy,
   onGroupByChange,
 }: DataTableProps) {
-  const [sorting, setSorting] = useState<SortingState>([])
   const [showModifiedBy, setShowModifiedBy] = useState(false)
   const pagination = useMemo(
     () => ({ pageIndex: Math.max(page - 1, 0), pageSize }),
@@ -90,10 +88,8 @@ export function DataTable({
     data,
     columns,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     manualPagination: true,
     pageCount: totalPages,
-    onSortingChange: setSorting,
     onPaginationChange: (updater) => {
       const next =
         typeof updater === "function" ? updater(pagination) : updater
@@ -105,13 +101,13 @@ export function DataTable({
       }
     },
     state: {
-      sorting,
       pagination,
       columnVisibility,
     },
   })
 
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
+  const hub = useOptionalEntityHub()
   const rows = table.getRowModel().rows
   const visibleColumnCount = Math.max(table.getVisibleLeafColumns().length, 1)
   // Groups cover the current page; the server sorts by the grouped field so
@@ -134,8 +130,15 @@ export function DataTable({
       return next
     })
 
+  // Clicking anywhere on a row (except its links and buttons) opens the shipment's quick view.
+  // Keyboard users have the row's Quick look button.
+  const openRow = (event: React.MouseEvent<HTMLTableRowElement>, id?: string) => {
+    if (!id || !hub || (event.target as HTMLElement).closest("a, button, input, label, [role=menuitem]")) return
+    hub.openView("shipment", id)
+  }
+
   const renderRow = (row: (typeof rows)[number]) => (
-    <TableRow key={row.id} className={tableRowClass}>
+    <TableRow key={row.id} className={cn(tableRowClass, "cursor-pointer")} onClick={(event) => openRow(event, row.original.id)}>
       {row.getVisibleCells().map((cell) => (
         <TableCell
           key={cell.id}
@@ -172,9 +175,8 @@ export function DataTable({
               <Checkbox
                 checked={showModifiedBy}
                 onCheckedChange={(checked) => setShowModifiedBy(checked === true)}
-                aria-label="Show modified columns"
-              />
-              Modified
+                />
+              Show last modified
             </label>
             <ShipmentSortMenu
               value={applied.sort}

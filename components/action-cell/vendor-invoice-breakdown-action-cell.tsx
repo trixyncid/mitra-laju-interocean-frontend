@@ -2,12 +2,10 @@
 
 import { IconCalculator, IconCopy, IconFileInvoice, IconPencil, IconTrash } from "@tabler/icons-react"
 import type { Row } from "@tanstack/react-table"
-import { toast } from "sonner"
 
 import VendorInvoiceBreakdownForm from "@/components/forms/vendor-invoice-breakdown-form"
 import { RowActions } from "@/components/row-actions/row-actions"
 import { Button } from "@/components/ui/button"
-import { VendorInvoicePanel } from "@/components/vendor-invoices/vendor-invoice-panel"
 import { useDeleteVendorInvoiceBreakdown } from "@/hooks/use-vendor-invoices"
 import { usePermissions } from "@/hooks/use-permissions"
 import type { VendorInvoiceBreakdownListItem } from "@/services/vendor-invoice.service"
@@ -37,8 +35,8 @@ export default function VendorInvoiceBreakdownActionCell({
             trigger={
               <Button
                 variant="ghost"
-                size="icon-sm"
-                title="Edit line"
+                size="icon"
+                title="Edit charge"
                 aria-label={`Edit ${line.productDescription}`}
                 className="text-muted-foreground hover:text-foreground"
               >
@@ -48,9 +46,7 @@ export default function VendorInvoiceBreakdownActionCell({
           />
         ) : null
       }
-      quickLook={(close) => (
-        <VendorInvoicePanel vendorInvoiceId={line.vendorInvoiceId} onClose={close} onDeleted={close} className="h-full" />
-      )}
+      view={{ type: "vendorInvoice", id: line.vendorInvoiceId }}
       menu={[
         [
           { label: "Open invoice", icon: <IconFileInvoice />, href: `/dashboard/vendor-invoices/${line.vendorInvoiceId}` },
@@ -58,24 +54,20 @@ export default function VendorInvoiceBreakdownActionCell({
             ? {
                 label: "Open costing",
                 icon: <IconCalculator />,
-                href: `/dashboard/costings?costing=${line.costing.id}`,
+                href: `/dashboard/costings/${line.costing.id}`,
               }
             : null,
           { label: "Copy invoice number", icon: <IconCopy />, copy: invoiceNumber },
         ],
         [
           canEdit && {
-            label: "Remove line",
+            label: "Remove charge",
             icon: <IconTrash />,
             tone: "danger",
             confirm: {
-              title: "Remove this line?",
+              title: "Remove this charge?",
               description: `Remove “${line.productDescription}” from vendor invoice ${invoiceNumber}.`,
-              onConfirm: () =>
-                deleteBreakdown.mutateAsync(line.id).catch((error: Error) => {
-                  toast.error(error.message)
-                  throw error
-                }),
+              onConfirm: () => deleteBreakdown.mutateAsync(line.id),
             },
           },
         ],

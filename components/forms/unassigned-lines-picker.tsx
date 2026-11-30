@@ -1,5 +1,6 @@
 "use client"
 
+import { formatIdr } from "@/components/dashboard/overview-card"
 import { useState } from "react"
 import { Loader2 } from "lucide-react"
 
@@ -8,9 +9,6 @@ import { Input } from "@/components/ui/input"
 import { useUnassignedBreakdownSearch } from "@/hooks/use-entity-searches"
 import { cn, localDate, vendorInvoiceInvoiceLineNet } from "@/lib/utils"
 
-function formatIdr(value: number) {
-  return value.toLocaleString("id-ID", { style: "currency", currency: "IDR" })
-}
 
 /** Searchable checklist of vendor invoice lines that are not in any costing yet. */
 export function UnassignedLinesPicker({
@@ -60,8 +58,8 @@ export function UnassignedLinesPicker({
         ) : lines.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
             {vendorId
-              ? "No unmatched lines from this vendor. Untick the vendor filter to see other vendors."
-              : "No unassigned vendor invoice lines found."}
+              ? "No unmatched charges from this vendor. Untick the vendor filter to see other vendors."
+              : "No unmatched vendor invoice charges found."}
           </p>
         ) : (
           lines.map((line) => {

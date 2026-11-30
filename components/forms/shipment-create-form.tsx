@@ -710,7 +710,7 @@ export default function ShipmentCreateForm({ initialVesselId }: { initialVesselI
                 {(field) => (
                   <SearchableCombobox
                     id={field.name}
-                    label="Loading Location (Stuffing)"
+                    label="Loading location (stuffing)"
                     value={field.state.value}
                     onValueChange={(nextValue) => {
                       field.handleChange(nextValue)
@@ -729,7 +729,7 @@ export default function ShipmentCreateForm({ initialVesselId }: { initialVesselI
                     description={
                       !selectedCustomerCode
                         ? "The places come from the customer you choose."
-                        : undefined
+                        : "Where the container is packed."
                     }
                   />
                 )}
@@ -744,7 +744,7 @@ export default function ShipmentCreateForm({ initialVesselId }: { initialVesselI
                 {(field) => (
                   <SearchableCombobox
                     id={field.name}
-                    label="Unloading Location (Unstuffing)"
+                    label="Unloading location (unstuffing)"
                     value={field.state.value}
                     onValueChange={(nextValue) => field.handleChange(nextValue)}
                     items={unloadingLocationItems}
@@ -761,6 +761,7 @@ export default function ShipmentCreateForm({ initialVesselId }: { initialVesselI
                         ? "Unable to load customer locations."
                         : "No customer locations found."
                     }
+                    description="Where the container is unpacked."
                   />
                 )}
               </form.Field>
@@ -896,13 +897,12 @@ export default function ShipmentCreateForm({ initialVesselId }: { initialVesselI
               ) : null}
 
               <div className="hidden flex-wrap gap-3 lg:flex">
-                <Button type="submit" size="lg" disabled={createShipment.isPending}>
+                <Button type="submit" disabled={createShipment.isPending}>
                   {createShipment.isPending ? "Creating..." : "Create shipment"}
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
-                  size="lg"
                   onClick={() => router.push("/dashboard/shipments")}
                 >
                   Cancel

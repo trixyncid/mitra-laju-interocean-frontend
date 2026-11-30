@@ -1,12 +1,10 @@
 "use client"
 
 import { Suspense } from "react"
-import Link from "next/link"
+import { BackLink } from "@/components/layout/back-link"
 import { useSearchParams } from "next/navigation"
-import { IconArrowLeft } from "@tabler/icons-react"
 
 import ShipmentCreateForm from "@/components/forms/shipment-create-form"
-import { Button } from "@/components/ui/button"
 import { DashboardPage, DashboardPageHeader } from "@/components/layout/dashboard-page"
 import { PermissionGate } from "@/components/permission-gate"
 
@@ -20,17 +18,10 @@ export default function NewShipmentPage() {
   return (
     <PermissionGate resource="shipments" action="create">
       <DashboardPage atmosphere>
+        <BackLink href="/dashboard/shipments">Back to shipments</BackLink>
         <DashboardPageHeader
           title="New shipment"
           description="Four short steps. The booking card fills in as you type, so you can check everything before you save."
-          action={
-            <Button variant="outline" asChild>
-              <Link href="/dashboard/shipments">
-                <IconArrowLeft className="size-4" />
-                Back to shipments
-              </Link>
-            </Button>
-          }
         />
         <Suspense fallback={null}>
           <NewShipmentForm />

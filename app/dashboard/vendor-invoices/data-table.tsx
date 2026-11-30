@@ -2,7 +2,6 @@
 
 import { ServerEntityDataTable } from "@/components/server-entity-data-table"
 import type { VendorInvoice } from "@/app/dashboard/vendor-invoices/columns"
-import { VendorInvoiceExportActions } from "@/app/dashboard/vendor-invoices/vendor-invoice-export-actions"
 import { ActiveColumnFilters } from "@/components/column-filter/column-filter"
 import type { AppliedTableFilters } from "@/components/data-table-toolbar"
 import { ColumnDef } from "@tanstack/react-table"
@@ -45,7 +44,6 @@ export function DataTable({
       onPageChange={onPageChange}
       onPageSizeChange={onPageSizeChange}
       searchPlaceholder="Search vendor invoice #, vendor, invoice, vessel..."
-      extra={<VendorInvoiceExportActions />}
       beforeTable={<ActiveColumnFilters />}
     />
   )

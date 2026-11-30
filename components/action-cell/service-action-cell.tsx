@@ -11,7 +11,7 @@ import { DeleteConfirmButton } from "@/components/ui/delete-confirm-button";
 import { IconTrash } from "@tabler/icons-react";
 import { useState } from "react";
 
-export default function ServiceActionCell({ row }: { row: Pick<Row<Service>, "original"> }) {
+export default function ServiceActionCell({ row, onDeleted }: { row: Pick<Row<Service>, "original">; onDeleted?: () => void }) {
     const { can } = usePermissions()
     const deleteService = useDeleteService()
     const [open, setOpen] = useState(false)
@@ -31,28 +31,31 @@ export default function ServiceActionCell({ row }: { row: Pick<Row<Service>, "or
             {can("SERVICE", "delete") ? (
                 <Dialog open={open} onOpenChange={(next) => { if (deleteService.isPending) return; setOpen(next) }}>
                     <DialogTrigger asChild>
-                        <Button variant="ghost" size="icon" aria-label={`Delete ${service.serviceName}`}>
+                        <Button variant="ghost" size="icon" aria-label={`Delete service ${service.serviceName}`}>
                             <IconTrash className="text-[var(--mli-on-error-container)] hover:bg-[var(--mli-error-container)]" />
                         </Button>
                     </DialogTrigger>
                     <DialogContent>
                         <DialogHeader>
-                            <DialogTitle>Delete Service</DialogTitle>
+                            <DialogTitle>Delete service</DialogTitle>
                         </DialogHeader>
                         <DialogDescription>
-                            Delete {service.serviceName}? Services already used on shipments cannot be deleted; set them to inactive instead.
+                            Delete service {service.serviceName}? Services already used on shipments cannot be deleted; set them to inactive instead.
                         </DialogDescription>
                         <DialogFooter>
                             <DeleteConfirmButton
                                 isPending={deleteService.isPending}
                                 onClick={() => {
                                     deleteService.mutate(service.id ?? "", {
-                                        onSuccess: () => setOpen(false),
+                                        onSuccess: () => {
+                                            setOpen(false)
+                                            onDeleted?.()
+                                        },
                                     })
                                 }}
                             />
                             <DialogClose asChild>
-                                <Button variant="secondary" disabled={deleteService.isPending}>Cancel</Button>
+                                <Button variant="outline" disabled={deleteService.isPending}>Cancel</Button>
                             </DialogClose>
                         </DialogFooter>
                     </DialogContent>

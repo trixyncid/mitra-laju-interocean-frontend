@@ -1,28 +1,25 @@
 import type {
   BusinessData,
-  DashboardData,
   DashboardQueryParams,
   DashboardVoyageGroup,
+  InsightsData,
   VoyageStatus,
 } from "@/app/dashboard/dashboard-types"
 import { apiClient } from "@/lib/api-client"
 
-export const dashboardService = {
-  get: async (params?: DashboardQueryParams): Promise<DashboardData> => {
-    const searchParams = new URLSearchParams()
-    if (params?.startDate) searchParams.set("startDate", params.startDate)
-    if (params?.endDate) searchParams.set("endDate", params.endDate)
+function rangeQuery(params?: DashboardQueryParams) {
+  const searchParams = new URLSearchParams()
+  if (params?.startDate) searchParams.set("startDate", params.startDate)
+  if (params?.endDate) searchParams.set("endDate", params.endDate)
+  const query = searchParams.toString()
+  return query ? `?${query}` : ""
+}
 
-    const query = searchParams.toString()
-    return apiClient.get(`/dashboard${query ? `?${query}` : ""}`)
-  },
-  getBusiness: async (params?: DashboardQueryParams): Promise<BusinessData> => {
-    const searchParams = new URLSearchParams()
-    if (params?.startDate) searchParams.set("startDate", params.startDate)
-    if (params?.endDate) searchParams.set("endDate", params.endDate)
-    const query = searchParams.toString()
-    return apiClient.get(`/dashboard/business${query ? `?${query}` : ""}`)
-  },
+export const dashboardService = {
+  getInsights: async (params?: DashboardQueryParams): Promise<InsightsData> =>
+    apiClient.get(`/dashboard/insights${rangeQuery(params)}`),
+  getBusiness: async (params?: DashboardQueryParams): Promise<BusinessData> =>
+    apiClient.get(`/dashboard/business${rangeQuery(params)}`),
   getShipmentsByVoyage: async (
     voyageStatus: VoyageStatus = "ongoing"
   ): Promise<DashboardVoyageGroup[]> => {

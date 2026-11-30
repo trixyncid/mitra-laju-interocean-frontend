@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import { customerInvoiceKeys, customerKeys, salesKeys, sellingLineKeys, shipmentKeys } from "@/lib/query-keys"
@@ -13,17 +13,7 @@ function invalidate(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: shipmentKeys.all })
 }
 
-export const useInfiniteCustomerInvoices = (params: Omit<CustomerInvoiceListParams, "page">, enabled = true) =>
-  useInfiniteQuery({
-    queryKey: [...customerInvoiceKeys.lists(), "infinite", params],
-    queryFn: ({ pageParam }) => customerInvoiceService.getAll({ ...params, page: pageParam }),
-    initialPageParam: 1,
-    getNextPageParam: (last) =>
-      last.pagination.page < last.pagination.totalPages ? last.pagination.page + 1 : undefined,
-    enabled,
-  })
-
-/** One page of invoices, for the table view (the split view loads batches instead). */
+/** One page of invoices, for the table. */
 export const useCustomerInvoicesPage = (params: CustomerInvoiceListParams, enabled = true) =>
   useQuery({
     queryKey: [...customerInvoiceKeys.lists(), "page", params],

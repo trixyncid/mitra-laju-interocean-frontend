@@ -25,6 +25,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
+import { useOptionalEntityHub } from "@/components/entities/entity-hub"
+import type { EntityType } from "@/lib/entities"
 import { cn } from "@/lib/utils"
 
 /** One entry of the "⋯" menu. Give exactly one of href / onSelect / copy / confirm. */
@@ -56,13 +58,16 @@ export type RowMenuAction = {
  */
 export function RowActions({
   name,
+  view,
   quickLook,
   primary,
   menu,
 }: {
   /** Record name for screen readers and the menu title, e.g. "SA001/…". */
   name: string
-  /** The record's panel; gets a close callback. */
+  /** Preferred: open the record in the app-wide quick view (linkable, Back closes it). */
+  view?: { type: EntityType; id: string }
+  /** Legacy: render a panel in a local sheet; gets a close callback. */
   quickLook?: (close: () => void) => ReactNode
   /** A contextual action shown before Quick look. */
   primary?: ReactNode
@@ -70,6 +75,8 @@ export function RowActions({
   menu?: (RowMenuAction | null | false | undefined)[][]
 }) {
   const [peek, setPeek] = useState(false)
+  const hub = useOptionalEntityHub()
+  const openPeek = view && hub ? () => hub.openView(view.type, view.id, name) : () => setPeek(true)
   const [asking, setAsking] = useState<RowMenuAction | null>(null)
   const [busy, setBusy] = useState(false)
   const confirm = async () => {
@@ -101,11 +108,11 @@ export function RowActions({
     <div className="flex items-center justify-end gap-1">
       {primary}
 
-      {quickLook ? (
+      {quickLook || (view && hub) ? (
         <Button
           variant="ghost"
-          size="icon-sm"
-          onClick={() => setPeek(true)}
+          size="icon"
+          onClick={openPeek}
           title="Quick look"
           aria-label={`Quick look at ${name}`}
           className="text-muted-foreground hover:text-foreground"
@@ -119,7 +126,7 @@ export function RowActions({
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               title="More actions"
               aria-label={`More actions for ${name}`}
               className="text-muted-foreground hover:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground"
@@ -168,7 +175,7 @@ export function RowActions({
         </DropdownMenu>
       ) : null}
 
-      {quickLook ? (
+      {quickLook && !(view && hub) ? (
         <Sheet open={peek} onOpenChange={setPeek}>
           <SheetContent side="right" hideClose className="w-full gap-0 p-0 sm:max-w-xl">
             <SheetTitle className="sr-only">{name}</SheetTitle>

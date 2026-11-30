@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import type { ColumnDef } from "@tanstack/react-table"
 import { IconAlertTriangle } from "@tabler/icons-react"
 
@@ -56,19 +55,30 @@ export const costingColumns: ColumnDef<Costing>[] = [
     id: "description",
     header: () => <ColumnFilterHeader sortKey="description" label="Description" />,
     cell: ({ row }) => (
-      <Link
+      <RecordLink
+        module="COSTING"
         href={`/dashboard/costings/${row.original.id}`}
+        view={{ type: "costing", id: row.original.id }}
         className={cn(primaryText, "block max-w-[16rem] truncate hover:underline")}
         title={costingLabel(row.original)}
       >
         {costingLabel(row.original)}
-      </Link>
+      </RecordLink>
     ),
   },
   {
     id: "vendor",
     header: () => <ColumnFilterHeader field="vendor" sortKey="vendor" label="Vendor" />,
-    cell: ({ row }) => <span className={cn(secondaryText, "whitespace-nowrap")}>{row.original.vendor.vendorName}</span>,
+    cell: ({ row }) => (
+      <RecordLink
+        module="VENDOR"
+        href={`/dashboard/vendors/${row.original.vendor.id}`}
+        view={{ type: "vendor", id: row.original.vendor.id }}
+        className={cn(secondaryText, "whitespace-nowrap hover:text-foreground hover:underline")}
+      >
+        {row.original.vendor.vendorName}
+      </RecordLink>
+    ),
   },
   {
     id: "source",
@@ -88,12 +98,13 @@ export const costingColumns: ColumnDef<Costing>[] = [
         <RecordLink
           module="VENDOR_INVOICE"
           href={`/dashboard/vendor-invoices/${bill.id}`}
+          view={{ type: "vendorInvoice", id: bill.id }}
           className="font-mono text-xs whitespace-nowrap text-foreground hover:underline"
         >
           {bill.vendorInvoiceNumber}
         </RecordLink>
       ) : (
-        <span className="text-xs whitespace-nowrap text-muted-foreground">No vendor bill yet</span>
+        <span className="text-xs whitespace-nowrap text-muted-foreground">No vendor invoice yet</span>
       )
     },
   },
@@ -105,6 +116,7 @@ export const costingColumns: ColumnDef<Costing>[] = [
         <RecordLink
           module="SALES"
           href={`/dashboard/sales/${row.original.sales.id}`}
+          view={{ type: "sales", id: row.original.sales.id }}
           className="font-mono text-xs whitespace-nowrap text-foreground hover:underline"
         >
           {row.original.sales.salesNumber}
@@ -121,6 +133,7 @@ export const costingColumns: ColumnDef<Costing>[] = [
         <RecordLink
           module="SELLING"
           href={`/dashboard/sellings/${row.original.selling.id}`}
+          view={{ type: "selling", id: row.original.selling.id }}
           className="block max-w-[12rem] truncate text-xs text-foreground hover:underline"
         >
           {row.original.selling.sellingDescription}
@@ -199,8 +212,8 @@ function SummaryStrip({ items }: { items: { label: string; value: string; tone?:
 export { SummaryStrip }
 
 /**
- * Every costing as a table, with Excel-style header filters that share the
- * split view's saved filters, and totals for whatever is filtered.
+ * Every costing as a table, with Excel-style header filters and totals for
+ * whatever is filtered.
  */
 export function CostingTable({
   applied,
@@ -265,6 +278,9 @@ export function CostingTable({
         beforeTable={
           <>
             <ActiveColumnFilters />
+            {pagination.total === 0 ? (
+              <p className="mb-4 rounded-xl bg-muted/70 px-4 py-3 text-sm text-muted-foreground">No costs found. Costs are usually added from a sales job, on its Costs tab.</p>
+            ) : null}
             <SummaryStrip
               items={[
                 { label: "Lines", value: pagination.total.toLocaleString("id-ID") },
@@ -273,7 +289,7 @@ export function CostingTable({
                 { label: "PPh 23", value: formatIdr(summary.pph23) },
                 { label: "Net", value: formatIdr(summary.net) },
                 {
-                  label: "Billed by vendors",
+                  label: "Vendor invoiced",
                   value: `${formatIdr(summary.billed)} · ${summary.matchedLines.toLocaleString("id-ID")} lines`,
                 },
               ]}

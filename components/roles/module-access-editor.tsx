@@ -315,7 +315,9 @@ export function ModuleAccessEditor({
                         ? { tone: "pick", text: `Can choose in forms (because of ${listModules(sources)})` }
                         : !advanced && level === null
                           ? { tone: "warn", text: "Mixed settings. Turn on Advanced to see them, or choose a level." }
-                          : null
+                          : !supportsDataOnly(row.module)
+                            ? { tone: "muted", text: "Data only is not available: these records do not show in other screens." }
+                            : null
                   return (
                     <li
                       key={row.module}

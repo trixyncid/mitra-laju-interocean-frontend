@@ -1,13 +1,11 @@
 "use client"
 
 import { use } from "react"
-import Link from "next/link"
+import { BackLink } from "@/components/layout/back-link"
 import { useRouter } from "next/navigation"
-import { IconArrowLeft } from "@tabler/icons-react"
 
 import { CustomerInvoicePanel } from "@/components/customer-invoices/customer-invoice-panel"
 import { DashboardPage } from "@/components/layout/dashboard-page"
-import { Button } from "@/components/ui/button"
 
 export default function CustomerInvoiceDetailPage({ params }: { params: Promise<{ invoiceId: string }> }) {
   const { invoiceId } = use(params)
@@ -15,12 +13,7 @@ export default function CustomerInvoiceDetailPage({ params }: { params: Promise<
   return (
     <DashboardPage>
       <div className="mb-4">
-        <Button asChild variant="ghost" className="text-muted-foreground">
-          <Link href={`/dashboard/customer-invoices?invoice=${invoiceId}`}>
-            <IconArrowLeft className="size-5" />
-            Back to invoices
-          </Link>
-        </Button>
+        <BackLink href="/dashboard/customer-invoices">Back to invoices</BackLink>
       </div>
       <div className="mx-auto max-w-4xl overflow-hidden rounded-2xl surface">
         <CustomerInvoicePanel

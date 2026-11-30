@@ -1,16 +1,15 @@
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
 import type { DashboardQueryParams } from "@/app/dashboard/dashboard-types"
 import { dashboardService } from "@/services/dashboard.service"
 
-export const useDashboard = (
-  params?: DashboardQueryParams,
-  options?: { enabled?: boolean }
-) => {
+/** Volume, growth, customers, lanes, partners and attention items for the overview. */
+export const useDashboardInsights = (params?: DashboardQueryParams) => {
   return useQuery({
-    queryKey: ["dashboard", params?.startDate, params?.endDate],
-    queryFn: () => dashboardService.get(params),
-    enabled: options?.enabled ?? true,
+    queryKey: ["dashboard", "insights", params?.startDate, params?.endDate],
+    queryFn: () => dashboardService.getInsights(params),
+    // Keep the last timeframe on screen while the next one loads (no skeleton flash).
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -20,5 +19,6 @@ export const useBusinessOverview = (params?: DashboardQueryParams, enabled = tru
     queryKey: ["dashboard", "business", params?.startDate, params?.endDate],
     queryFn: () => dashboardService.getBusiness(params),
     enabled,
+    placeholderData: keepPreviousData,
   })
 }

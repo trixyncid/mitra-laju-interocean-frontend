@@ -163,11 +163,10 @@ export function BreakdownLineFields({
             onValueChange={(value) => set("price", value)}
           />
           <NumberField
-            label="Exchange rate"
+            label="Exchange rate (1 = IDR)"
             required
             value={values.currencyPrice}
             onValueChange={(value) => set("currencyPrice", value)}
-            description="Use 1 if already IDR"
           />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -181,7 +180,7 @@ export function BreakdownLineFields({
             placeholder="0"
           />
           <NumberField
-            label="PPH 23 %"
+            label="PPh 23 %"
             required
             value={values.pph23Percentage}
             onValueChange={(value) => set("pph23Percentage", value)}
@@ -191,7 +190,7 @@ export function BreakdownLineFields({
           />
         </div>
         <FieldDescription>
-          VAT and PPH 23 apply to this line’s gross (unit × rate × qty).
+          VAT and PPh 23 apply to this charge before tax (unit price × rate × quantity).
         </FieldDescription>
       </div>
 

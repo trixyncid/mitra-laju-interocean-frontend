@@ -14,13 +14,3 @@ export const SALES_SORT_LABELS: Record<string, string> = {
   customer: "Customer",
   opened: "Opened date",
 }
-
-/** The pills, in reading order; some also sort the list. */
-export const SALES_FILTER_BAR = [
-  { field: "customer", sortKey: "customer", label: "Customer" },
-  { field: "jobType", label: "Job type" },
-  { field: "shipmentType", label: "Shipment type" },
-  { field: "opened", sortKey: "opened", label: "Opened" },
-  { field: "billing", label: "Billing" },
-  { sortKey: "salesNumber", label: "Sales #" },
-]

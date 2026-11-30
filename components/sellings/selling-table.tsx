@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import {
@@ -36,27 +35,42 @@ export const sellingColumns: ColumnDef<Selling>[] = [
     id: "description",
     header: () => <ColumnFilterHeader sortKey="description" label="Description" />,
     cell: ({ row }) => (
-      <Link
+      <RecordLink
+        module="SELLING"
         href={`/dashboard/sellings/${row.original.id}`}
+        view={{ type: "selling", id: row.original.id }}
         className={cn(primaryText, "block max-w-[16rem] truncate hover:underline")}
         title={row.original.sellingDescription}
       >
         {row.original.sellingDescription}
-      </Link>
+      </RecordLink>
     ),
   },
   {
     id: "salesJob",
-    header: () => <ColumnFilterHeader field="salesJob" label="Sales job" />,
+    header: () => <ColumnFilterHeader field="salesJob" label="Sales job · customer" />,
     cell: ({ row }) =>
       row.original.sales ? (
-        <RecordLink
-          module="SALES"
-          href={`/dashboard/sales/${row.original.sales.id}`}
-          className="font-mono text-xs whitespace-nowrap text-foreground hover:underline"
-        >
-          {row.original.sales.salesNumber}
-        </RecordLink>
+        <div className="flex min-w-0 max-w-[14rem] flex-col">
+          <RecordLink
+            module="SALES"
+            href={`/dashboard/sales/${row.original.sales.id}`}
+            view={{ type: "sales", id: row.original.sales.id }}
+            className="font-mono text-xs whitespace-nowrap text-foreground hover:underline"
+          >
+            {row.original.sales.salesNumber}
+          </RecordLink>
+          {row.original.sales.customer ? (
+            <RecordLink
+              module="CUSTOMER"
+              href={`/dashboard/customers/${row.original.sales.customer.id}`}
+              view={{ type: "customer", id: row.original.sales.customer.id }}
+              className="truncate text-xs text-muted-foreground hover:text-foreground hover:underline"
+            >
+              {row.original.sales.customer.customerName}
+            </RecordLink>
+          ) : null}
+        </div>
       ) : (
         <span className="text-xs whitespace-nowrap text-muted-foreground">Not in a job</span>
       ),
@@ -97,7 +111,7 @@ export const sellingColumns: ColumnDef<Selling>[] = [
   },
   {
     id: "margin",
-    header: () => rightHeader("Margin"),
+    header: () => rightHeader("Profit · margin %"),
     cell: ({ row }) => {
       const { margin, percent, state } = sellingMargin(row.original, row.original.costings)
       return (
@@ -117,7 +131,8 @@ export const sellingColumns: ColumnDef<Selling>[] = [
       return invoice ? (
         <RecordLink
           module="CUSTOMER_INVOICE"
-          href={`/dashboard/customer-invoices?invoice=${invoice.id}`}
+          href={`/dashboard/customer-invoices/${invoice.id}`}
+          view={{ type: "customerInvoice", id: invoice.id }}
           className={cn(
             "inline-block rounded-full px-2 py-0.5 font-mono text-[11px] font-medium whitespace-nowrap hover:underline",
             INVOICE_STATUS_TONE[invoice.customerInvoiceStatus]
@@ -145,8 +160,8 @@ export const sellingColumns: ColumnDef<Selling>[] = [
 ]
 
 /**
- * Every selling line as a table, with Excel-style header filters that share
- * the split view's saved filters, and totals for whatever is filtered.
+ * Every selling line as a table, with Excel-style header filters and totals
+ * for whatever is filtered.
  */
 export function SellingTable({
   applied,
@@ -213,6 +228,9 @@ export function SellingTable({
         beforeTable={
           <>
             <ActiveColumnFilters />
+            {pagination.total === 0 ? (
+              <p className="mb-4 rounded-xl bg-muted/70 px-4 py-3 text-sm text-muted-foreground">No sellings found. Sellings are usually added from a sales job, on its Sellings tab.</p>
+            ) : null}
             <SummaryStrip
               items={[
                 { label: "Lines", value: pagination.total.toLocaleString("id-ID") },
@@ -220,7 +238,7 @@ export function SellingTable({
                 { label: "Revenue", value: formatIdr(revenue) },
                 { label: "Cost", value: formatIdr(cost) },
                 {
-                  label: "Margin",
+                  label: "Profit",
                   value: `${formatIdr(margin)}${revenue > 0 ? ` · ${formatPercent((margin / revenue) * 100)}` : ""}`,
                   tone: margin < 0 ? "text-[var(--mli-negative)]" : undefined,
                 },

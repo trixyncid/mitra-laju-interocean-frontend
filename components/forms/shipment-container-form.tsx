@@ -139,7 +139,7 @@ export default function ShipmentContainerForm({
             <Dialog open={open} onOpenChange={setOpen}>
                 {mode === "edit" && hideEdit ? null : (
                 <DialogTrigger asChild>
-                    { mode === "edit" ? <Button variant="outline" size="icon"><IconPencil /></Button> : <Button variant="outline"><IconPlus /> Container</Button>}
+                    { mode === "edit" ? <Button variant="ghost" size="icon"><IconPencil /></Button> : <Button variant="outline"><IconPlus /> Container</Button>}
                 </DialogTrigger>
                 )}
                 <DialogContent>
@@ -248,7 +248,7 @@ export default function ShipmentContainerForm({
                             </form.Field>
                         </div>
                         <DialogFooter>
-                        <Button type="submit" disabled={ mode === "create" ? createShipmentOperationalContainer.isPending : false || mode === "edit" ? updateShipmentOperationalContainer.isPending : false}>{ mode === "edit" ? (updateShipmentOperationalContainer.isPending ? "Updating..." : "Save Changes") : (createShipmentOperationalContainer.isPending ? "Creating..." : "Create")}</Button>
+                        <Button type="submit" disabled={ mode === "create" ? createShipmentOperationalContainer.isPending : false || mode === "edit" ? updateShipmentOperationalContainer.isPending : false}>{ mode === "edit" ? (updateShipmentOperationalContainer.isPending ? "Updating..." : "Save changes") : (createShipmentOperationalContainer.isPending ? "Adding..." : "Add container")}</Button>
                         </DialogFooter>
                     </form>
                 </DialogContent>
@@ -278,7 +278,7 @@ export default function ShipmentContainerForm({
                                 }}
                             />
                             <DialogClose asChild>
-                                <Button variant="secondary" disabled={deleteShipmentOperationalContainer.isPending}>Cancel</Button>
+                                <Button variant="outline" disabled={deleteShipmentOperationalContainer.isPending}>Cancel</Button>
                             </DialogClose>
                         </DialogFooter>
                     </DialogContent>

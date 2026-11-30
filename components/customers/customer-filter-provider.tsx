@@ -11,19 +11,20 @@ import { customersService, type CustomerListParams } from "@/services/customers.
 
 type CustomerFilterParams = Omit<CustomerListParams, "page" | "pageSize">
 
-/** Search, the stat-tile quick filters, the column filters and the sort, as request params. */
+/** Search, the column filters and the sort, as request params. */
 export function customerFilterParams(applied: AppliedTableFilters): CustomerFilterParams {
   return {
     search: applied.search || undefined,
-    status: (applied.status ?? "all") as CustomerFilterParams["status"],
-    shipmentType: (applied.shipmentType ?? "all") as CustomerFilterParams["shipmentType"],
+    // Status and shipment type are column filters now; ignore old saved quick-filter values.
+    status: "all",
+    shipmentType: "all",
     columns: columnValues(applied.columns, CUSTOMER_FILTER_FIELDS),
     sortBy: applied.sort?.by,
     sortDir: applied.sort?.dir,
   }
 }
 
-/** Column filters for the customer table and the card view's pills. */
+/** Column filters for the customer table. */
 export function CustomerFilterProvider({
   applied,
   onChange,

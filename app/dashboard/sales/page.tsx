@@ -1,8 +1,8 @@
 "use client"
 
-import { Suspense, useMemo } from "react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { IconLayoutColumns, IconTable } from "@tabler/icons-react"
+import { Suspense, useEffect, useMemo } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { IconPlus } from "@tabler/icons-react"
 
 import { columns } from "./columns"
 import { DataTable } from "./data-table"
@@ -11,51 +11,41 @@ import TableSkeleton from "@/components/loading/table-skeleton"
 import { DashboardPage, DashboardPageCard, DashboardPageHeader } from "@/components/layout/dashboard-page"
 import { PermissionGate } from "@/components/permission-gate"
 import { SalesFilterProvider, salesFilterParams } from "@/components/sales/sales-filter-provider"
-import { SalesFormDialog } from "@/components/sales/sales-form-dialog"
-import { SalesWorkspace } from "@/components/sales/sales-workspace"
-import { useLinkedView } from "@/hooks/use-linked-view"
-import { usePersistedChoice } from "@/hooks/use-persisted-choice"
+import { Button } from "@/components/ui/button"
 import { usePersistedTableState } from "@/hooks/use-persisted-table-state"
 import { useSalesPage } from "@/hooks/use-sales"
-import { cn } from "@/lib/utils"
+import { useNewParam } from "@/hooks/use-sales-new-param"
+import { useEntityHub } from "@/components/entities/entity-hub"
+import { ListModeTabs, ListPivot, useListMode } from "@/components/pivot/list-pivot"
+import { salesKeys } from "@/lib/query-keys"
+import type { Sales } from "@/lib/types/sales"
+import { salesService } from "@/services/sales.service"
+import { SALES_PIVOT_FIELDS, SALES_PIVOT_PRESETS } from "./pivot-fields"
 
-type ViewMode = "split" | "table"
-
-function ViewToggle({ view, onChange }: { view: ViewMode; onChange: (view: ViewMode) => void }) {
-  const options = [
-    { value: "split" as const, label: "Split view", icon: IconLayoutColumns },
-    { value: "table" as const, label: "Table", icon: IconTable },
-  ]
+/** Every job matching the table's search and column filters, as a pivot. */
+function SalesPivot({ state }: { state: ReturnType<typeof usePersistedTableState> }) {
+  const hub = useEntityHub()
+  const filters = useMemo(() => {
+    const { search, columns } = salesFilterParams(state.applied)
+    return { search, columns }
+  }, [state.applied])
+  if (!state.isRestored) return <TableSkeleton />
   return (
-    <div role="radiogroup" aria-label="View" className="flex h-10 items-center rounded-full bg-card p-1">
-      {options.map(({ value, label, icon: Icon }) => (
-        <button
-          key={value}
-          type="button"
-          role="radio"
-          aria-checked={view === value}
-          onClick={() => onChange(value)}
-          className={cn(
-            "flex h-full cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors",
-            view === value ? "brand-fill" : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          <Icon className="size-4" />
-          {value === "split" ? (
-            <>
-              <span className="lg:hidden">List</span>
-              <span className="hidden lg:inline">{label}</span>
-            </>
-          ) : (
-            label
-          )}
-        </button>
-      ))}
-    </div>
+    <ListPivot<Sales>
+      noun="sales jobs"
+      queryKey={[...salesKeys.lists(), "pivot", filters]}
+      fetchPage={(page, pageSize) => salesService.getAll({ ...filters, page, pageSize })}
+      activeFilters={(filters.search ? 1 : 0) + Object.keys(filters.columns ?? {}).length}
+      fields={SALES_PIVOT_FIELDS}
+      storageKey="sales"
+      presets={SALES_PIVOT_PRESETS}
+      getRowLabel={(row) => row.salesNumber}
+      onOpenRecord={(row) => hub.openView("sales", row.id, row.salesNumber)}
+    />
   )
 }
 
-/** Every job as a paged, filterable table; filters are shared with the split view. */
+/** Every job as a paged, filterable table. */
 function SalesTable({ state }: { state: ReturnType<typeof usePersistedTableState> }) {
   const { applied, page, pageSize, setApplied, setPage, setPageSize, isRestored } = state
   const params = useMemo(() => ({ page, pageSize, ...salesFilterParams(applied) }), [page, pageSize, applied])
@@ -89,55 +79,37 @@ function SalesTable({ state }: { state: ReturnType<typeof usePersistedTableState
 
 function SalesContent() {
   const router = useRouter()
-  const pathname = usePathname()
   const searchParams = useSearchParams()
   const state = usePersistedTableState("sales")
-  const { applied, setApplied, isRestored } = state
-  const [savedView, saveView] = usePersistedChoice<ViewMode>("mli:sales:view", ["split", "table"], "table")
-  const [view, setView] = useLinkedView(savedView, saveView, "sales", "split")
-  const openNew = searchParams.get("new") === "1"
+  const [mode, setMode] = useListMode()
+  const hub = useEntityHub()
+  const linked = searchParams.get("sales")
+  useNewParam("sales")
 
-  const showSales = (id: string | null) => {
-    const params = new URLSearchParams(searchParams.toString())
-    if (id) params.set("sales", id)
-    params.delete("new")
-    const query = params.toString()
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
-  }
+  // Old split-view links (`?sales=<id>`) now open the job page.
+  useEffect(() => {
+    if (linked) router.replace(`/dashboard/sales/${linked}`)
+  }, [linked, router])
 
   return (
     <DashboardPage>
       <DashboardPageHeader
         className="mb-5 lg:mb-6"
-        title="Sales"
-        description="Each job ties a shipment (or other work) to its costings and sellings, so you can see what it earned."
+        title="Sales jobs"
+        description="Each job ties a shipment (or other work) to its costs and charges, so you can see what it earned."
         action={
-          <div className="flex flex-wrap items-center gap-2">
-            <ViewToggle view={view} onChange={setView} />
-            <PermissionGate resource="sales" action="create" fallback={null}>
-              <SalesFormDialog
-                mode="create"
-                defaultOpen={openNew}
-                onOpenChange={(open) => {
-                  if (!open && openNew) showSales(null)
-                }}
-                onSaved={(sales) => (view === "table" ? router.push(`/dashboard/sales/${sales.id}`) : showSales(sales.id))}
-              />
-            </PermissionGate>
-          </div>
+          <PermissionGate resource="sales" action="create" fallback={null}>
+            <Button onClick={() => hub.create("sales")}>
+              <IconPlus className="size-4" />
+              New sales job
+            </Button>
+          </PermissionGate>
         }
       />
-      {view === "split" ? (
-        isRestored ? (
-          <SalesWorkspace applied={applied} onApply={setApplied} enabled={isRestored} />
-        ) : (
-          <TableSkeleton />
-        )
-      ) : (
-        <DashboardPageCard>
-          <SalesTable state={state} />
-        </DashboardPageCard>
-      )}
+      <ListModeTabs mode={mode} onChange={setMode} label="Sales jobs view" />
+      <DashboardPageCard>
+        {linked ? <TableSkeleton /> : mode === "pivot" ? <SalesPivot state={state} /> : <SalesTable state={state} />}
+      </DashboardPageCard>
     </DashboardPage>
   )
 }

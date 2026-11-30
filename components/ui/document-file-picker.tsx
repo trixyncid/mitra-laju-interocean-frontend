@@ -178,15 +178,13 @@ export function DocumentFilePicker({
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
                   onClick={() => inputRef.current?.click()}
                 >
                   Replace file
                 </Button>
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="sm"
+                  variant="outline"
                   onClick={clearFile}
                   className="text-[var(--mli-on-error-container)] hover:text-[var(--mli-on-error-container)]"
                 >
@@ -215,7 +213,7 @@ export function DocumentFilePicker({
               "group relative flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-4 py-8 text-center transition-[border-color,background-color,box-shadow] duration-150 outline-none",
               "border-[rgba(var(--mli-tint-rgb),0.75)] bg-[rgba(var(--mli-inset-rgb),0.45)]",
               "hover:border-[var(--mli-primary-container)]/45 hover:bg-[rgba(var(--mli-inset-rgb),0.75)]",
-              "focus-visible:ring-[3px] focus-visible:ring-ring/20",
+              "focus-visible:ring-[3px] focus-visible:ring-ring/40",
               isDragging &&
                 "border-[var(--mli-primary-container)] bg-[rgba(var(--mli-tint-rgb),0.45)] shadow-[inset_0_0_0_1px_rgba(var(--mli-ink-rgb),0.08)]",
               hasError && "border-[var(--mli-error-container)]/80 bg-[rgba(255,236,236,0.35)]"

@@ -88,7 +88,7 @@ export const useLinkSellingCostings = (sellingId: string) => {
     mutationFn: (costingIds: string[]) => sellingLineService.linkCostings(sellingId, costingIds),
     onSuccess: (selling, costingIds) => {
       invalidate(queryClient)
-      toast.success(costingIds.length === 1 ? "Costing linked" : `${costingIds.length} costings linked`, {
+      toast.success(costingIds.length === 1 ? "Cost added" : `${costingIds.length} costs added`, {
         description: autoLinkedNote(selling),
       })
     },
@@ -101,7 +101,7 @@ export const useUnlinkSellingCosting = (sellingId: string) => {
     mutationFn: (costingId: string) => sellingLineService.unlinkCosting(sellingId, costingId),
     onSuccess: () => {
       invalidate(queryClient)
-      toast.success("Costing unlinked")
+      toast.success("Cost removed")
     },
   })
 }

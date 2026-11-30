@@ -17,13 +17,3 @@ export const CUSTOMER_INVOICE_SORT_LABELS: Record<string, string> = {
   paymentDate: "Payment date",
 }
 
-/** The pills, most-used first (finance chases unpaid invoices); some also sort. */
-export const CUSTOMER_INVOICE_FILTER_BAR = [
-  { field: "status", label: "Status" },
-  { field: "customer", sortKey: "customer", label: "Customer" },
-  { field: "invoiceDate", sortKey: "invoiceDate", label: "Invoice date" },
-  { field: "paymentDate", sortKey: "paymentDate", label: "Payment date" },
-  { field: "type", label: "Type" },
-  { field: "taxInvoice", label: "Tax invoice" },
-  { sortKey: "invoiceNumber", label: "Invoice #" },
-]

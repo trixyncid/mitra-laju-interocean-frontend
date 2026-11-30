@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { DatePicker } from "@/components/ui/date-picker"
+import { PaymentStatusField } from "@/components/vendor-invoices/payment-status-field"
 import { Field, FieldContent, FieldLabel } from "@/components/ui/field"
 import { TextField } from "@/components/ui/text-field"
 import {
@@ -50,6 +51,7 @@ export default function VendorInvoiceHeaderForm({
   vendorInvoiceDate,
   vendorInvoiceType = "INVOICE",
   vendorVessel,
+  status,
   paymentDate,
   trigger,
 }: {
@@ -59,6 +61,7 @@ export default function VendorInvoiceHeaderForm({
   vendorInvoiceDate?: string | null
   vendorInvoiceType?: "INVOICE" | "REIMBURSEMENT" | null
   vendorVessel?: string | null
+  status: string
   paymentDate?: string | null
   trigger?: ReactNode
 }) {
@@ -88,17 +91,20 @@ export default function VendorInvoiceHeaderForm({
     [vendorsPage?.items]
   )
 
+  const defaultValues = {
+    vendorId: vendorId || "-",
+    vendorInvoiceType: (vendorInvoiceType === "REIMBURSEMENT"
+      ? "REIMBURSEMENT"
+      : "INVOICE") as "INVOICE" | "REIMBURSEMENT",
+    vendorInvoiceNumber: vendorInvoiceNumber ?? "",
+    vendorInvoiceDate: toDateInput(vendorInvoiceDate),
+    vendorVessel: vendorVessel ?? "",
+    paid: status === "PAID",
+    paymentDate: toDateInput(paymentDate),
+  }
+
   const form = useForm({
-    defaultValues: {
-      vendorId: vendorId || "-",
-      vendorInvoiceType: (vendorInvoiceType === "REIMBURSEMENT"
-        ? "REIMBURSEMENT"
-        : "INVOICE") as "INVOICE" | "REIMBURSEMENT",
-      vendorInvoiceNumber: vendorInvoiceNumber ?? "",
-      vendorInvoiceDate: toDateInput(vendorInvoiceDate),
-      vendorVessel: vendorVessel ?? "",
-      paymentDate: toDateInput(paymentDate),
-    },
+    defaultValues,
     onSubmit: async ({ value }) => {
       const nextVendorId = value.vendorId === "-" ? undefined : value.vendorId
       if (!nextVendorId) return
@@ -111,7 +117,8 @@ export default function VendorInvoiceHeaderForm({
           vendorInvoiceNumber: value.vendorInvoiceNumber.trim(),
           vendorInvoiceDate: value.vendorInvoiceDate || null,
           vendorVessel: value.vendorVessel.trim() || null,
-          paymentDate: value.paymentDate || null,
+          status: value.paid ? "PAID" : "UNPAID",
+          paymentDate: value.paid ? value.paymentDate || null : null,
         },
       })
       setOpen(false)
@@ -119,10 +126,17 @@ export default function VendorInvoiceHeaderForm({
   })
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        // Start from the saved invoice, e.g. after "Mark as paid" in the panel.
+        if (next) form.reset(defaultValues)
+        setOpen(next)
+      }}
+    >
       <DialogTrigger asChild>
         {trigger ?? (
-          <Button variant="outline" size="sm">
+          <Button variant="outline">
             <IconPencil className="size-4" />
             Edit invoice
           </Button>
@@ -132,8 +146,8 @@ export default function VendorInvoiceHeaderForm({
         <DialogHeader>
           <DialogTitle>Edit vendor invoice</DialogTitle>
           <DialogDescription>
-            Update invoice metadata and payment date. VAT and PPH 23 are set
-            per breakdown line.
+            Update the invoice details and payment. VAT and PPh 23 are set
+            on each charge.
           </DialogDescription>
         </DialogHeader>
 
@@ -239,18 +253,19 @@ export default function VendorInvoiceHeaderForm({
             )}
           </form.Field>
 
-          <form.Field name="paymentDate">
-            {(field) => (
-              <DatePicker
-                label="Payment date"
-                value={field.state.value}
-                onValueChange={field.handleChange}
-                placeholder="Pick payment date"
-                outputFormat="date-only"
-                description="Optional — set when this invoice was paid"
+          <form.Subscribe selector={(state) => [state.values.paid, state.values.paymentDate] as const}>
+            {([paid, date]) => (
+              <PaymentStatusField
+                id="vendor-invoice-payment-date"
+                paid={paid}
+                paymentDate={date}
+                onChange={(next) => {
+                  form.setFieldValue("paid", next.paid)
+                  form.setFieldValue("paymentDate", next.paymentDate)
+                }}
               />
             )}
-          </form.Field>
+          </form.Subscribe>
 
           <DialogFooter>
             <Button

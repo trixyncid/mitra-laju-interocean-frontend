@@ -61,7 +61,7 @@ export function SupportedByTrixync({
       className={cn(
         "group inline-flex items-center gap-2 rounded-full outline-none transition-colors focus-visible:ring-[3px]",
         variant === "subtle" &&
-          "px-2.5 py-1.5 text-muted-foreground hover:bg-muted/70 hover:text-foreground focus-visible:ring-ring/20",
+          "px-2.5 py-1.5 text-muted-foreground hover:bg-muted/70 hover:text-foreground focus-visible:ring-ring/40",
         variant === "glass" &&
           "bg-black/25 px-3.5 py-2 text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)] backdrop-blur-md hover:bg-black/35 hover:text-white focus-visible:ring-white/40",
         className

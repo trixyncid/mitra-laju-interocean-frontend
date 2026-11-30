@@ -1,6 +1,7 @@
 "use client"
 
 import VesselActionCell from "@/components/action-cell/vessel-action-cell"
+import { RowActions } from "@/components/row-actions/row-actions"
 import { ColumnFilterHeader } from "@/components/column-filter/column-filter"
 import { formatCalendarDate } from "@/lib/date-input"
 import { localDate } from "@/lib/utils"
@@ -30,7 +31,7 @@ export type Vessel = {
 export const columns: ColumnDef<Vessel>[] = [
     {
         accessorKey: "vesselName",
-        header: () => <ColumnFilterHeader field="vesselName" sortKey="vesselName" label="Vessel Name" />,
+        header: () => <ColumnFilterHeader field="vesselName" sortKey="vesselName" label="Vessel name" />,
         ...textSort,
         cell: ({ row }) => {
             return <span className={primaryText}>{ row.original.vesselName }</span>
@@ -38,7 +39,7 @@ export const columns: ColumnDef<Vessel>[] = [
     },
     {
         accessorKey: "voyageNumber",
-        header: () => <ColumnFilterHeader field="voyageNumber" sortKey="voyageNumber" label="Voyage Number" />,
+        header: () => <ColumnFilterHeader field="voyageNumber" sortKey="voyageNumber" label="Voyage number" />,
         ...textSort,
         cell: ({ row }) => (
             <span className={secondaryText}>{row.original.voyageNumber}</span>
@@ -70,7 +71,7 @@ export const columns: ColumnDef<Vessel>[] = [
     },
     {
         accessorKey: "closingReefer",
-        header: () => <ColumnFilterHeader field="closingReefer" sortKey="closingReefer" label="Closing Reefer" />,
+        header: () => <ColumnFilterHeader field="closingReefer" sortKey="closingReefer" label="Closing reefer" />,
         ...dateSort,
         cell: ({ row }) => {
             return row.original.closingReefer === null || row.original.closingReefer === undefined ? (
@@ -83,7 +84,7 @@ export const columns: ColumnDef<Vessel>[] = [
     {
         id: "updatedBy",
         accessorFn: (row) => (row.updatedBy as { name?: string } | undefined)?.name ?? "",
-        header: ({ column }) => sortHeader(column, "Modified By"),
+        header: ({ column }) => sortHeader(column, "Modified by"),
         ...textSort,
         cell: ({ row }) => {
             return <span className={secondaryText}>{(row.original.updatedBy as { name: string } | undefined)?.name}</span>
@@ -91,7 +92,7 @@ export const columns: ColumnDef<Vessel>[] = [
     },
     {
         accessorKey: "updatedAt",
-        header: ({ column }) => sortHeader(column, "Modified At"),
+        header: ({ column }) => sortHeader(column, "Modified at"),
         ...dateSort,
         cell: ({ row }) => {
             return <span className={secondaryText}>{localDate(row.original.updatedAt as string)}</span>
@@ -106,6 +107,12 @@ export const columns: ColumnDef<Vessel>[] = [
     {
         ...actionColumn,
         header: "Action",
-        cell: ({ row }) => <VesselActionCell row={row} />
+        cell: ({ row }) => (
+            <RowActions
+                name={`${row.original.vesselName} ${row.original.voyageNumber}`}
+                view={{ type: "vessel", id: row.original.id ?? "" }}
+                primary={<VesselActionCell row={row} />}
+            />
+        ),
     },
 ]

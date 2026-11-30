@@ -1,6 +1,10 @@
 import { Service } from "@/app/dashboard/services/columns";
 import { apiClient } from "@/lib/api-client";
 
+export type ServiceDetail = Service & {
+    vendors?: { id: string; vendorName: string; vendorCode: string; isActive: boolean }[]
+}
+
 export type ServiceListParams = {
     page: number
     pageSize: number
@@ -42,6 +46,8 @@ export const servicesService = {
             pagination,
         }
     },
+    /** Includes the vendors tagged with it (full-access roles only; pickers get the bare record). */
+    getById: async (id: string): Promise<ServiceDetail> => apiClient.get<ServiceDetail>(`/services/${id}`),
     create: async (service: Pick<Service, "serviceCode" | "serviceName">): Promise<Service> => {
         return apiClient.post<Service>("/services", service);
     },

@@ -94,7 +94,7 @@ export const useMatchCostingLines = (costingId: string) => {
     onSuccess: (_data, breakdownIds) => {
       invalidateCostings(queryClient)
       toast.success(
-        breakdownIds.length === 1 ? "Vendor invoice line matched" : `${breakdownIds.length} vendor invoice lines matched`
+        breakdownIds.length === 1 ? "Vendor invoice line added" : `${breakdownIds.length} vendor invoice lines added`
       )
     },
   })
@@ -106,7 +106,7 @@ export const useUnmatchCostingLine = (costingId: string) => {
     mutationFn: (breakdownId: string) => costingService.unmatchLine(costingId, breakdownId),
     onSuccess: () => {
       invalidateCostings(queryClient)
-      toast.success("Vendor invoice line unmatched")
+      toast.success("Vendor invoice line removed")
     },
   })
 }

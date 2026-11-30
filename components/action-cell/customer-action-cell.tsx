@@ -1,85 +1,54 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
 import { Row } from "@tanstack/react-table"
-import { IconPencil, IconTrash } from "@tabler/icons-react"
+import { IconArrowUpRight, IconCopy, IconPencil, IconTrash } from "@tabler/icons-react"
 
 import type { Customer } from "@/app/dashboard/customers/columns"
+import { RowActions } from "@/components/row-actions/row-actions"
 import { Button } from "@/components/ui/button"
-import { DeleteConfirmButton } from "@/components/ui/delete-confirm-button"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 import { useDeleteCustomer } from "@/hooks/use-customers"
 import { usePermissions } from "@/hooks/use-permissions"
 
-export default function CustomerActionCell({ row }: { row: Row<Customer> }) {
+export default function CustomerActionCell({ row }: { row: Pick<Row<Customer>, "original"> }) {
   const { can } = usePermissions()
   const deleteCustomer = useDeleteCustomer()
-  const [open, setOpen] = useState(false)
 
-  const canEdit = can("CUSTOMER", "edit")
-  const canDelete = can("CUSTOMER", "delete")
-  if (!canEdit && !canDelete) return null
-
-  const customerId = row.original.id
+  const customer = row.original
+  const id = customer.id ?? ""
+  const href = `/dashboard/customers/${id}`
 
   return (
-    <div className="flex items-center gap-x-2">
-      {canEdit ? (
-        <Button variant="outline" size="icon" asChild>
-          <Link href={`/dashboard/customers/${customerId}`}>
-            <IconPencil />
-          </Link>
-        </Button>
-      ) : null}
-      {canDelete ? (
-      <Dialog
-        open={open}
-        onOpenChange={(next) => {
-          if (deleteCustomer.isPending) return
-          setOpen(next)
-        }}
-      >
-        <DialogTrigger asChild>
-          <Button variant="ghost" size="icon">
-            <IconTrash className="text-[var(--mli-on-error-container)] hover:bg-[var(--mli-error-container)]" />
+    <RowActions
+      name={customer.customerName}
+      view={{ type: "customer", id }}
+      primary={
+        can("CUSTOMER", "edit") ? (
+          <Button variant="ghost" size="icon" asChild title="Edit" className="text-muted-foreground hover:text-foreground">
+            <Link href={href} aria-label={`Edit customer ${customer.customerName}`}>
+              <IconPencil />
+            </Link>
           </Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete Customer</DialogTitle>
-          </DialogHeader>
-          <DialogDescription>
-            Are you sure you want to delete this customer? This action cannot be
-            undone.
-          </DialogDescription>
-          <DialogFooter>
-            <DeleteConfirmButton
-              isPending={deleteCustomer.isPending}
-              onClick={() => {
-                deleteCustomer.mutate(customerId ?? "", {
-                  onSuccess: () => setOpen(false),
-                })
-              }}
-            />
-            <DialogClose asChild>
-              <Button variant="secondary" disabled={deleteCustomer.isPending}>
-                Cancel
-              </Button>
-            </DialogClose>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      ) : null}
-    </div>
+        ) : null
+      }
+      menu={[
+        [
+          { label: "Open full page", icon: <IconArrowUpRight />, href },
+          { label: "Copy customer code", icon: <IconCopy />, copy: customer.customerCode },
+        ],
+        [
+          can("CUSTOMER", "delete") && {
+            label: "Delete customer",
+            icon: <IconTrash />,
+            tone: "danger",
+            confirm: {
+              title: "Delete customer",
+              description: `Delete customer ${customer.customerName}? This cannot be undone.`,
+              onConfirm: () => deleteCustomer.mutateAsync(id),
+            },
+          },
+        ],
+      ]}
+    />
   )
 }

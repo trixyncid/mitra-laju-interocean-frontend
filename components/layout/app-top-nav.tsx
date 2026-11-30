@@ -5,11 +5,12 @@ import Image from "next/image"
 import mliMark from "@/public/brand/mli-mark.png"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { Command } from "cmdk"
 import {
   IconChevronDown,
+  IconBook,
   IconLogout,
   IconMenu2,
+  IconPlus,
   IconSearch,
   IconUser,
 } from "@tabler/icons-react"
@@ -41,6 +42,10 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useEntityHub } from "@/components/entities/entity-hub"
+import { useAddToJobAccess } from "@/components/sales/add-to-job"
+import { CommandPalette } from "@/components/layout/command-palette"
+import { ENTITIES, type EntityType } from "@/lib/entities"
 import { usePermissions } from "@/hooks/use-permissions"
 import { useUserProfile } from "@/hooks/use-profile"
 import { useUserAvatarUrl } from "@/hooks/use-user-avatar"
@@ -50,10 +55,10 @@ import { isSidebarNavActive, type NavEntry, type NavLinkItem } from "@/lib/nav"
 import { cn, getInitialContactName } from "@/lib/utils"
 
 const circleButton =
-  "flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full surface text-foreground transition-[background-color,box-shadow] hover:bg-muted hover:shadow-elev-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/15"
+  "flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full surface text-foreground transition-[background-color,box-shadow] hover:bg-muted hover:shadow-elev-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
 
 const pillItem =
-  "inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/15"
+  "inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
 
 const pillItemActive = "brand-fill hover:text-primary-foreground"
 
@@ -62,7 +67,7 @@ export function BrandMark({ className }: { className?: string }) {
     <Link
       href="/dashboard"
       className={cn(
-        "flex shrink-0 items-center gap-3 rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/15",
+        "flex shrink-0 items-center gap-3 rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
         className
       )}
     >
@@ -87,7 +92,6 @@ function NavGroupMenu({
   pathname: string
 }) {
   const isActive = entry.items.some((item) => isSidebarNavActive(pathname, item.href))
-  const activeChild = entry.items.find((item) => isSidebarNavActive(pathname, item.href))
 
   return (
     <DropdownMenu modal={false}>
@@ -101,7 +105,7 @@ function NavGroupMenu({
             : "data-[state=open]:bg-muted data-[state=open]:text-foreground"
         )}
       >
-        {activeChild ? activeChild.label : entry.label}
+        {entry.label}
         <IconChevronDown
           className={cn("size-4 transition-transform group-data-[state=open]:rotate-180", isActive ? "opacity-80" : "opacity-60")}
           aria-hidden
@@ -245,61 +249,45 @@ function MobileNav({
   )
 }
 
-function QuickSearch({
-  links,
-  open,
-  onOpenChange,
-}: {
-  links: NavLinkItem[]
-  open: boolean
-  onOpenChange: (open: boolean) => void
-}) {
-  const router = useRouter()
+const NEW_MENU_SECTIONS: EntityType[][] = [
+  ["shipment", "sales", "costing", "selling", "customerInvoice", "vendorInvoice"],
+  ["customer", "vendor", "port", "vessel", "service", "containerSize", "containerType"],
+  ["user", "role"],
+]
 
+/** "+ New": create any record from any page (also on the N key). */
+function NewMenu({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const hub = useEntityHub()
+  const sections = NEW_MENU_SECTIONS.map((types) => types.filter((type) => hub.creatable.includes(type))).filter(
+    (types) => types.length
+  )
+  if (!sections.length) return null
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="overflow-hidden p-0 sm:max-w-xl">
-        <DialogTitle className="sr-only">Search</DialogTitle>
-        <DialogDescription className="sr-only">Jump to any section</DialogDescription>
-        <Command className="flex flex-col" loop>
-          <div className="flex items-center gap-3 border-b border-border px-5">
-            <IconSearch className="size-5 text-muted-foreground" aria-hidden />
-            <Command.Input
-              autoFocus
-              placeholder="Jump to…"
-              className="h-14 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
-            />
-            <kbd className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">
-              Esc
-            </kbd>
+    <DropdownMenu open={open} onOpenChange={onOpenChange} modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button className="rounded-full" aria-label="Create new (N)" title="Create new (N)">
+          <IconPlus />
+          <span className="hidden sm:inline">New</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={10} className="w-60 rounded-lg p-1.5 shadow-elev-3">
+        <DropdownMenuLabel className="px-2 text-xs font-medium text-muted-foreground">Create new</DropdownMenuLabel>
+        {sections.map((types, index) => (
+          <div key={index}>
+            {index ? <DropdownMenuSeparator /> : null}
+            {types.map((type) => {
+              const Icon = ENTITIES[type].icon
+              return (
+                <DropdownMenuItem key={type} className="cursor-pointer gap-2.5" onSelect={() => hub.create(type)}>
+                  <Icon className="size-4 text-muted-foreground" aria-hidden />
+                  {ENTITIES[type].label}
+                </DropdownMenuItem>
+              )
+            })}
           </div>
-          <Command.List className="max-h-80 overflow-y-auto p-2">
-            <Command.Empty className="py-10 text-center text-sm text-muted-foreground">
-              No matching section.
-            </Command.Empty>
-            {links.map((item) => (
-              <Command.Item
-                key={item.href}
-                value={`${item.label} ${item.description ?? ""}`}
-                onSelect={() => {
-                  onOpenChange(false)
-                  router.push(item.href)
-                }}
-                className="flex cursor-pointer items-center gap-3 rounded-full px-2 py-2 text-sm data-[selected=true]:bg-muted"
-              >
-                <span className="flex size-8 items-center justify-center rounded-full border border-border bg-card">
-                  <item.icon className="size-4" aria-hidden />
-                </span>
-                <span className="font-medium">{item.label}</span>
-                {item.description ? (
-                  <span className="truncate text-muted-foreground">{item.description}</span>
-                ) : null}
-              </Command.Item>
-            ))}
-          </Command.List>
-        </Command>
-      </DialogContent>
-    </Dialog>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -334,7 +322,7 @@ function UserMenu() {
   return (
     <>
       <DropdownMenu modal={false}>
-        <DropdownMenuTrigger className="flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-card py-1 pl-1 pr-3 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/15 data-[state=open]:bg-muted sm:pr-4">
+        <DropdownMenuTrigger className="flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-card py-1 pl-1 pr-3 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 data-[state=open]:bg-muted sm:pr-4">
           <Avatar className="size-9 rounded-full">
             <AvatarImage
               key={avatarUrl ?? "no-avatar"}
@@ -372,6 +360,13 @@ function UserMenu() {
           >
             <IconUser />
             Profile
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className="cursor-pointer rounded-full px-3 py-2.5"
+            onClick={() => router.push("/dashboard/guide")}
+          >
+            <IconBook />
+            User guide
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
@@ -426,16 +421,41 @@ export function AppTopNav() {
   const [searchOpen, setSearchOpen] = useState(false)
   const scrolled = useSyncExternalStore(subscribeScroll, () => window.scrollY > 8, () => false)
 
+  const [newOpen, setNewOpen] = useState(false)
+  const hub = useEntityHub()
+  const addAccess = useAddToJobAccess()
+  const { currentJobId, addToJob } = hub
+  const canAddCost = addAccess.can("costings")
+  const canAddSelling = addAccess.can("sellings")
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
         event.preventDefault()
         setSearchOpen((open) => !open)
+        return
+      }
+      // "N" opens the New menu, unless the user is typing or a dialog is open.
+      const target = event.target as HTMLElement | null
+      const typing = target?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "")
+      if (event.metaKey || event.ctrlKey || event.altKey || typing) return
+      // A quick view is a dialog too; C / S still work there, other dialogs block them.
+      const dialogs = [...document.querySelectorAll("[role=dialog]")]
+      const onlyQuickView = dialogs.every((dialog) => dialog.closest("[data-quick-view]"))
+      if (event.key === "n" && !dialogs.length) {
+        event.preventDefault()
+        setNewOpen(true)
+      }
+      // On a sales job: C adds a cost, S adds a selling.
+      const kind = event.key === "c" && canAddCost ? "costings" : event.key === "s" && canAddSelling ? "sellings" : null
+      if (kind && currentJobId && onlyQuickView) {
+        event.preventDefault()
+        addToJob({ id: currentJobId, salesNumber: "" }, kind)
       }
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [])
+  }, [currentJobId, addToJob, canAddCost, canAddSelling])
 
   return (
     <header
@@ -468,12 +488,16 @@ export function AppTopNav() {
         <div className="flex items-center gap-2 sm:gap-3">
           <button
             type="button"
-            className={circleButton}
+            className={cn(circleButton, "xl:w-56 xl:justify-start xl:gap-2 xl:px-4")}
             onClick={() => setSearchOpen(true)}
-            aria-label="Search sections (⌘K)"
+            aria-label="Search everything (⌘K)"
+            title="Search everything (⌘K)"
           >
-            <IconSearch className="size-5" />
+            <IconSearch className="size-5 shrink-0" />
+            <span className="hidden flex-1 text-left text-sm text-muted-foreground xl:inline">Search…</span>
+            <kbd className="hidden rounded-full border border-border px-1.5 text-[11px] text-muted-foreground xl:inline">⌘K</kbd>
           </button>
+          <NewMenu open={newOpen} onOpenChange={setNewOpen} />
           <UserMenu />
         </div>
       </div>
@@ -484,7 +508,7 @@ export function AppTopNav() {
         open={mobileOpen}
         onOpenChange={setMobileOpen}
       />
-      <QuickSearch links={links} open={searchOpen} onOpenChange={setSearchOpen} />
+      <CommandPalette links={links} open={searchOpen} onOpenChange={setSearchOpen} />
     </header>
   )
 }

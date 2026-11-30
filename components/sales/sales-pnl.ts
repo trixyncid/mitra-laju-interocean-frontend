@@ -27,21 +27,3 @@ export const JOB_STATE_LABEL: Record<JobState, string> = {
   thin: "Thin margin",
   loss: "Running at a loss",
 }
-
-const ROMAN_MONTHS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"]
-
-/** Current month and year in Jakarta, matching how the server numbers jobs. */
-function jakartaMonthYear(date = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Jakarta", year: "numeric", month: "numeric" }).formatToParts(date)
-  const pick = (type: string) => Number(parts.find((part) => part.type === type)?.value)
-  return { month: pick("month"), year: pick("year") }
-}
-
-/**
- * Shape of the number the server will assign: SA··###/M<roman month>··/<year>.
- * The dots are random letters and ### is the month's next sequence.
- */
-export function salesNumberPattern(date = new Date()) {
-  const { month, year } = jakartaMonthYear(date)
-  return { prefix: "SA", roman: ROMAN_MONTHS[month - 1], year }
-}

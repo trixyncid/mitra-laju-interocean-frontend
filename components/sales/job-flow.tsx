@@ -8,21 +8,21 @@ import {
   IconCircleCheck,
   IconCornerDownRight,
   IconFileInvoice,
-  IconLink,
-  IconLinkOff,
+  IconPlus,
   IconTag,
 } from "@tabler/icons-react"
 
 import { RecordLink } from "@/components/record-link"
-import { CostingFormDialog } from "@/components/costings/costing-form-dialog"
 import { SalesInvoicesSection } from "@/components/customer-invoices/sales-invoices-section"
 import { INVOICE_STATUS_TONE, invoiceTotals } from "@/components/customer-invoices/invoice-format"
 import { formatIdr } from "@/components/dashboard/overview-card"
-import { AddLinesDialog } from "@/components/sales/add-lines-dialog"
-import type { SalesLineKind } from "@/components/sales/sales-line-picker"
-import { SellingFormDialog } from "@/components/sellings/selling-form-dialog"
+import { AddToJobFlow, useAddToJobAccess } from "@/components/sales/add-to-job"
+import { RemoveLineButton } from "@/components/sales/remove-line-button"
+import type { SalesLineKind } from "@/services/sales.service"
+import { LinkCostingsDialog } from "@/components/sellings/selling-panel"
 import { formatPercent, linkedCostingLabel, THIN_MARGIN_PERCENT } from "@/components/sellings/selling-margin"
 import { Button } from "@/components/ui/button"
+import { SellingWriteGate } from "@/components/write-gates"
 import { useUnlinkSalesLine } from "@/hooks/use-sales"
 import { usePermissions } from "@/hooks/use-permissions"
 import { CUSTOMER_INVOICE_MODULE_ENABLED } from "@/lib/feature-flags"
@@ -31,62 +31,16 @@ import { cn, vendorInvoiceLineGross } from "@/lib/utils"
 
 type Stage = "costs" | "sellings" | "invoices"
 
-/**
- * One "Link" button per list: it lists lines not in any job yet, with a way
- * to create a new one. Without pick access it goes straight to the form.
- */
-function AddLinesButton({
-  sales,
-  kind,
-  canPickLines,
-  canCreateLines,
-}: {
-  sales: Sales
-  kind: SalesLineKind
-  canPickLines: boolean
-  canCreateLines: boolean
-}) {
-  const [step, setStep] = useState<"closed" | "pick" | "create">("closed")
-  const label = kind === "sellings" ? "Link selling" : "Link costing"
-  const close = (open: boolean) => !open && setStep("closed")
-  // Hidden trigger: the form opens itself and unmounts when closed.
-  const hiddenTrigger = <span hidden />
-
+/** One "Add" button per list: pick lines not in any job yet, or create a new one. */
+function AddLinesButton({ sales, kind }: { sales: Sales; kind: SalesLineKind }) {
+  const [open, setOpen] = useState(false)
   return (
     <>
-      <Button size="sm" onClick={() => setStep(canPickLines ? "pick" : "create")}>
-        <IconLink className="size-4" />
-        {label}
+      <Button onClick={() => setOpen(true)}>
+        <IconPlus className="size-4" />
+        {kind === "sellings" ? "Add selling" : "Add cost"}
       </Button>
-      {step === "pick" ? (
-        <AddLinesDialog
-          sales={sales}
-          kind={kind}
-          open
-          onOpenChange={close}
-          onCreateNew={canCreateLines ? () => setStep("create") : undefined}
-        />
-      ) : null}
-      {step === "create" && kind === "sellings" ? (
-        <SellingFormDialog
-          mode="create"
-          defaultOpen
-          defaultSalesId={sales.id}
-          defaultSalesLabel={sales.salesNumber}
-          trigger={hiddenTrigger}
-          onOpenChange={close}
-        />
-      ) : null}
-      {step === "create" && kind === "costings" ? (
-        <CostingFormDialog
-          mode="create"
-          defaultOpen
-          defaultSalesId={sales.id}
-          defaultSalesLabel={sales.salesNumber}
-          trigger={hiddenTrigger}
-          onOpenChange={close}
-        />
-      ) : null}
+      {open ? <AddToJobFlow sales={sales} kind={kind} onClose={() => setOpen(false)} /> : null}
     </>
   )
 }
@@ -171,14 +125,6 @@ function Empty({ children }: { children: ReactNode }) {
   return <p className="rounded-lg bg-muted/70 px-3 py-6 text-center text-sm text-muted-foreground">{children}</p>
 }
 
-function UnlinkButton({ label, title, disabled, onClick }: { label: string; title: string; disabled: boolean; onClick: () => void }) {
-  return (
-    <Button variant="ghost" size="icon-sm" aria-label={label} title={title} disabled={disabled} onClick={onClick}>
-      <IconLinkOff className="size-4" />
-    </Button>
-  )
-}
-
 function CostLine({
   costing,
   sellingName,
@@ -189,7 +135,7 @@ function CostLine({
   costing: SalesCosting
   /** Name of the selling it's charged on, when shown outside that selling. */
   sellingName?: string | null
-  onUnlink?: () => void
+  onUnlink?: (done: () => void) => void
   unlinking?: boolean
   nested?: boolean
 }) {
@@ -200,7 +146,8 @@ function CostLine({
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <RecordLink
             module="COSTING"
-            href={`/dashboard/costings?costing=${costing.id}`}
+            href={`/dashboard/costings/${costing.id}`}
+            view={{ type: "costing", id: costing.id, title: linkedCostingLabel(costing) }}
             className={cn("min-w-32 flex-1 truncate text-foreground hover:underline", nested ? "text-[13px]" : "text-sm font-medium")}
           >
             {linkedCostingLabel(costing)}
@@ -211,36 +158,46 @@ function CostLine({
         </div>
         <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
           <span className="truncate">
-            {costing.vendor.vendorName}
+            <RecordLink
+              module="VENDOR"
+              href={`/dashboard/vendors/${costing.vendor.id}`}
+              view={{ type: "vendor", id: costing.vendor.id }}
+              className="hover:text-foreground hover:underline"
+            >
+              {costing.vendor.vendorName}
+            </RecordLink>
             {costing.costingSource === "VENDOR_INVOICE" ? " · from vendor invoice" : " · manual"}
           </span>
           {sellingName ? (
-            <span className="shrink-0 truncate rounded-full bg-muted px-2 py-px text-[11px] font-medium">On: {sellingName}</span>
+            <span className="shrink-0 truncate rounded-full bg-muted px-2 py-px text-[11px] font-medium">Charged on: {sellingName}</span>
           ) : null}
         </p>
       </div>
       {onUnlink ? (
-        <UnlinkButton
+        <RemoveLineButton
           label={`Remove ${linkedCostingLabel(costing)} from this job`}
-          title="Remove from job"
-          disabled={Boolean(unlinking)}
-          onClick={onUnlink}
+          title="Remove this cost from the job?"
+          description={`“${linkedCostingLabel(costing)}” will be taken off this job. The cost itself is kept and can be added to another job.`}
+          isPending={Boolean(unlinking)}
+          onConfirm={onUnlink}
         />
       ) : null}
     </li>
   )
 }
 
-/** A selling with the costs it recovers tucked under it, and what it earns. */
+/** A selling with the costs charged on it tucked under it, and its profit. */
 function SellingCard({
   selling,
+  salesId,
   costs,
   onUnlink,
   unlinking,
 }: {
   selling: SalesSelling
+  salesId: string
   costs: SalesCosting[]
-  onUnlink?: () => void
+  onUnlink?: (done: () => void) => void
   unlinking: boolean
 }) {
   const revenue = vendorInvoiceLineGross(selling)
@@ -260,7 +217,8 @@ function SellingCard({
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
             <RecordLink
               module="SELLING"
-              href={`/dashboard/sellings?selling=${selling.id}`}
+              href={`/dashboard/sellings/${selling.id}`}
+              view={{ type: "selling", id: selling.id }}
               className="min-w-32 flex-1 truncate text-sm font-medium text-foreground hover:underline"
             >
               {selling.sellingDescription}
@@ -274,15 +232,18 @@ function SellingCard({
             </span>
             {CUSTOMER_INVOICE_MODULE_ENABLED ? (
               selling.customerInvoice ? (
-                <span
+                <RecordLink
+                  module="CUSTOMER_INVOICE"
+                  href={`/dashboard/customer-invoices/${selling.customerInvoice.id}`}
+                  view={{ type: "customerInvoice", id: selling.customerInvoice.id }}
                   className={cn(
-                    "shrink-0 rounded-full px-2 py-px font-mono text-[11px] font-medium",
+                    "shrink-0 rounded-full px-2 py-px font-mono text-[11px] font-medium hover:underline",
                     INVOICE_STATUS_TONE[selling.customerInvoice.customerInvoiceStatus]
                   )}
                   title={`Billed on ${selling.customerInvoice.customerInvoiceNumber}`}
                 >
                   {selling.customerInvoice.customerInvoiceNumber}
-                </span>
+                </RecordLink>
               ) : (
                 <span className="shrink-0 rounded-full bg-muted px-2 py-px text-[11px] font-medium">Not billed</span>
               )
@@ -290,11 +251,14 @@ function SellingCard({
           </p>
         </div>
         {onUnlink ? (
-          <UnlinkButton
+          <RemoveLineButton
             label={`Remove ${selling.sellingDescription} from this job`}
-            title={selling.customerInvoice ? "Billed on an invoice, remove it there first" : "Remove from job"}
-            disabled={unlinking || Boolean(selling.customerInvoice)}
-            onClick={onUnlink}
+            title="Remove this selling from the job?"
+            description={`“${selling.sellingDescription}” will be taken off this job. The selling itself is kept and can be added to another job.`}
+            disabled={Boolean(selling.customerInvoice)}
+            disabledReason="Billed on an invoice, remove it there first"
+            isPending={unlinking}
+            onConfirm={onUnlink}
           />
         ) : null}
       </div>
@@ -302,7 +266,7 @@ function SellingCard({
       <div className="border-t border-border bg-muted/40 px-3 py-2.5">
         {costs.length ? (
           <>
-            <ul aria-label={`Costs recovered by ${selling.sellingDescription}`}>
+            <ul aria-label={`Costs charged on ${selling.sellingDescription}`}>
               {costs.map((costing) => (
                 <CostLine key={costing.id} costing={costing} nested />
               ))}
@@ -326,13 +290,24 @@ function SellingCard({
                   tone === "healthy" && "text-[var(--mli-on-success-container)]"
                 )}
               >
-                Profit {formatIdr(profit)} · {formatPercent(percent)}
+                Profit {formatIdr(profit)} · Margin {formatPercent(percent)}
               </span>
             </div>
           </>
         ) : (
-          <p className="text-xs text-muted-foreground">No costs linked to this selling.</p>
+          <p className="text-xs text-muted-foreground">No costs charged on this selling yet.</p>
         )}
+        <SellingWriteGate>
+          <LinkCostingsDialog
+            selling={{ id: selling.id, sellingDescription: selling.sellingDescription, salesId }}
+            trigger={
+              <Button variant="outline" className="mt-2">
+                <IconPlus className="size-4" />
+                Add costs
+              </Button>
+            }
+          />
+        </SellingWriteGate>
       </div>
     </li>
   )
@@ -343,12 +318,13 @@ function SellingCard({
  * invoices we send. Each stage says at a glance if something needs doing.
  */
 export function JobFlow({ sales }: { sales: Sales }) {
-  const { can, canPick, canReadData } = usePermissions()
+  const { can, canReadData } = usePermissions()
+  const addAccess = useAddToJobAccess()
   const unlinkCosting = useUnlinkSalesLine(sales.id, "costings")
   const unlinkSelling = useUnlinkSalesLine(sales.id, "sellings")
   const canEditJob = can("SALES", "edit")
   const showInvoices = CUSTOMER_INVOICE_MODULE_ENABLED && canReadData("CUSTOMER_INVOICE")
-  const [picked, setPicked] = useState<Stage>("sellings")
+  const [picked, setPicked] = useState<Stage>(sales.costings.length ? "sellings" : "costs")
   const stage = picked === "invoices" && !showInvoices ? "sellings" : picked
 
   const sellingIds = new Set(sales.sellings.map((selling) => selling.id))
@@ -410,14 +386,8 @@ export function JobFlow({ sales }: { sales: Sales }) {
     if (focus) document.getElementById(`job-stage-${next}`)?.focus()
   }
 
-  const costAction =
-    canEditJob && (canPick("COSTING") || can("COSTING", "create")) ? (
-      <AddLinesButton sales={sales} kind="costings" canPickLines={canPick("COSTING")} canCreateLines={can("COSTING", "create")} />
-    ) : null
-  const sellingAction =
-    canEditJob && (canPick("SELLING") || can("SELLING", "create")) ? (
-      <AddLinesButton sales={sales} kind="sellings" canPickLines={canPick("SELLING")} canCreateLines={can("SELLING", "create")} />
-    ) : null
+  const costAction = addAccess.can("costings") ? <AddLinesButton sales={sales} kind="costings" /> : null
+  const sellingAction = addAccess.can("sellings") ? <AddLinesButton sales={sales} kind="sellings" /> : null
 
   return (
     <section aria-label="Costs, sellings and invoices" className="space-y-3">
@@ -460,21 +430,22 @@ export function JobFlow({ sales }: { sales: Sales }) {
               title="What we charge the customer"
               hint={
                 sales.sellings.length
-                  ? "Each selling shows the costs it recovers and what it earns."
+                  ? "Each selling shows the costs charged on it and its profit."
                   : "Nothing charged yet."
               }
               action={sellingAction}
             />
             {sales.sellings.length === 0 ? (
-              <Empty>Link what the customer pays for this job.</Empty>
+              <Empty>Add what the customer pays for this job.</Empty>
             ) : (
               <ul className="space-y-2.5">
                 {sales.sellings.map((selling) => (
                   <SellingCard
                     key={selling.id}
                     selling={selling}
+                    salesId={sales.id}
                     costs={sales.costings.filter((costing) => costing.sellingId === selling.id)}
-                    onUnlink={canEditJob ? () => unlinkSelling.mutate(selling.id) : undefined}
+                    onUnlink={canEditJob ? (done) => unlinkSelling.mutate(selling.id, { onSuccess: done }) : undefined}
                     unlinking={unlinkSelling.isPending}
                   />
                 ))}
@@ -500,9 +471,9 @@ export function JobFlow({ sales }: { sales: Sales }) {
 
         {stage === "costs" ? (
           <div className="space-y-4">
-            <PanelHeader title="What vendors charge us" hint="Before tax. Charge every cost on a selling so it's recovered." action={costAction} />
+            <PanelHeader title="What vendors charge us" hint="Before tax. Charge every cost on a selling so the customer pays for it." action={costAction} />
             {sales.costings.length === 0 ? (
-              <Empty>No costs yet. Link what vendors charge for this job.</Empty>
+              <Empty>No costs yet. Add what vendors charge for this job.</Empty>
             ) : (
               <>
                 {notCharged.length ? (
@@ -512,14 +483,14 @@ export function JobFlow({ sales }: { sales: Sales }) {
                       Not charged yet · {formatIdr(notChargedTotal)}
                     </p>
                     <p className="px-1 text-xs text-muted-foreground">
-                      These costs are not on any selling, so the customer is not paying for them. Link them from a selling.
+                      These costs are not on any selling, so the customer is not paying for them. Use “Add costs” on a selling, in the Sellings tab, to charge them.
                     </p>
                     <ul className="space-y-2">
                       {notCharged.map((costing) => (
                         <CostLine
                           key={costing.id}
                           costing={costing}
-                          onUnlink={canEditJob ? () => unlinkCosting.mutate(costing.id) : undefined}
+                          onUnlink={canEditJob ? (done) => unlinkCosting.mutate(costing.id, { onSuccess: done }) : undefined}
                           unlinking={unlinkCosting.isPending}
                         />
                       ))}
@@ -542,7 +513,7 @@ export function JobFlow({ sales }: { sales: Sales }) {
                               ? sellingName.get(costing.sellingId)
                               : "a selling in another job"
                           }
-                          onUnlink={canEditJob ? () => unlinkCosting.mutate(costing.id) : undefined}
+                          onUnlink={canEditJob ? (done) => unlinkCosting.mutate(costing.id, { onSuccess: done }) : undefined}
                           unlinking={unlinkCosting.isPending}
                         />
                       ))}

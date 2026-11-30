@@ -12,6 +12,7 @@ import { useForm } from "@tanstack/react-form"
 import { useCreateService, useUpdateService } from "@/hooks/use-services"
 import { useState } from "react"
 import { Pencil } from "lucide-react"
+import type { Service } from "@/app/dashboard/services/columns"
 
 export default function ServiceForm({
     mode,
@@ -19,14 +20,26 @@ export default function ServiceForm({
     serviceName,
     isActive,
     id,
+    open: controlledOpen,
+    onOpenChange,
+    onCreated,
 }: {
     mode: "edit" | "create",
     serviceCode: string | undefined,
     serviceName: string | undefined,
     isActive: boolean | undefined,
     id: string | undefined
+    /** Controlled (no trigger button), e.g. quick add from anywhere. */
+    open?: boolean
+    onOpenChange?: (open: boolean) => void
+    onCreated?: (service: Service) => void
 }) {
-    const [open, setOpen] = useState(false)
+    const [ownOpen, setOwnOpen] = useState(false)
+    const open = controlledOpen ?? ownOpen
+    const setOpen = (next: boolean) => {
+        setOwnOpen(next)
+        onOpenChange?.(next)
+    }
 
     const createService = useCreateService()
     const updateService = useUpdateService()
@@ -48,7 +61,12 @@ export default function ServiceForm({
                 serviceName: value.serviceName.trim(),
             }
             if (mode === "create") {
-                createService.mutate(fields, { onSuccess })
+                createService.mutate(fields, {
+                    onSuccess: (created) => {
+                        onCreated?.(created)
+                        onSuccess()
+                    },
+                })
             } else {
                 updateService.mutate(
                     { id: id ?? "", service: { ...fields, isActive: value.isActive } },
@@ -60,16 +78,18 @@ export default function ServiceForm({
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-                {mode === "edit" ? (
-                    <Button variant="outline" size="icon" aria-label={`Edit ${serviceName}`}><Pencil /></Button>
-                ) : (
-                    <Button><IconPlus /> Add Service</Button>
-                )}
-            </DialogTrigger>
+            {controlledOpen === undefined ? (
+                <DialogTrigger asChild>
+                    {mode === "edit" ? (
+                        <Button variant="ghost" size="icon" aria-label={`Edit service ${serviceName ?? ""}`.trim()}><Pencil /></Button>
+                    ) : (
+                        <Button><IconPlus /> New service</Button>
+                    )}
+                </DialogTrigger>
+            ) : null}
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>{mode === "edit" ? "Edit Service" : "Create New Service"}</DialogTitle>
+                    <DialogTitle>{mode === "edit" ? "Edit service" : "New service"}</DialogTitle>
                     <DialogDescription>
                         Services are booked to vendors on a shipment, for example trucking, freight or customs.
                     </DialogDescription>
@@ -85,7 +105,7 @@ export default function ServiceForm({
                         {(field) => (
                             <div className="my-3">
                                 <TextField
-                                    label="Service Name"
+                                    label="Service name"
                                     required
                                     id={field.name}
                                     name={field.name}

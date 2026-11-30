@@ -1,8 +1,9 @@
 "use client"
 
-import Link from "next/link"
+import { RecordLink } from "@/components/record-link"
+import { EntityLink } from "@/components/shipments/entity-link"
 import { vesselLabel } from "@/lib/shipment-reference"
-import { useEffect, useMemo, type ReactNode } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { IconArrowRight, IconShip } from "@tabler/icons-react"
 
 import type {
@@ -18,9 +19,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ShipmentTypeTag } from "@/components/ui/shipment-type-tag"
-import { WarningChip } from "@/components/ui/status-chip"
 import {
   Table,
   TableBody,
@@ -74,7 +75,7 @@ const VOYAGE_STATUS_OPTIONS: {
   {
     value: "ongoing",
     label: "Ongoing",
-    description: "Active voyage operations currently in progress.",
+    description: "Ongoing shipments linked to a vessel voyage.",
     empty: "No ongoing vessel voyages right now.",
   },
   {
@@ -144,7 +145,7 @@ function RouteCell({
   destination: string | null
 }) {
   if (!departure && !destination) {
-    return <WarningChip>Unavailable</WarningChip>
+    return <span className="text-muted-foreground" aria-label="Not set">—</span>
   }
 
   return (
@@ -194,9 +195,9 @@ function OrderCell({
   canReadShipments: boolean
 }) {
   const label: ReactNode = canReadShipments ? (
-    <Link href={`/dashboard/shipments/${id}`} className={brandLink}>
+    <RecordLink module="SHIPMENT" href={`/dashboard/shipments/${id}`} view={{ type: "shipment", id }} className={brandLink}>
       {reference}
-    </Link>
+    </RecordLink>
   ) : (
     reference
   )
@@ -292,8 +293,8 @@ function TypeFilterChip({
       aria-pressed={active}
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-[color,background-color,border-color,box-shadow] duration-150",
-        "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/20",
+        "inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-[color,background-color,border-color,box-shadow] duration-150",
+        "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
         active ? TYPE_CHIP_ACTIVE[tone] : TYPE_CHIP_IDLE
       )}
     >
@@ -312,7 +313,10 @@ function TypeFilterChip({
   )
 }
 
+const VOYAGE_PREVIEW = 5
+
 export function DashboardShipmentsByVoyage() {
+  const [showAllVoyages, setShowAllVoyages] = useState(false)
   const {
     voyageStatus,
     shipmentType,
@@ -361,7 +365,8 @@ export function DashboardShipmentsByVoyage() {
     >
       <CardHeader className="flex flex-col gap-4 pb-0 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-1">
-          <CardTitle className="text-lg">Shipments Activities</CardTitle>
+          <CardTitle className="text-lg">Shipments by voyage</CardTitle>
+          <p className="text-xs text-muted-foreground">Live · not affected by timeframe</p>
           <CardDescription className="max-w-2xl text-[13px]">
             {selectedStatus?.description ?? "Keep track of shipments by vessel voyage"}
           </CardDescription>
@@ -472,7 +477,9 @@ export function DashboardShipmentsByVoyage() {
               : `No ${typeLabel?.toLowerCase() ?? "matching"} shipments found for ${selectedStatus?.label.toLowerCase() ?? "these"} voyages.`}
           </p>
         ) : (
-          filteredData.map((voyage) => (
+          <>
+          {/* Overview stays short: the first few voyages, the rest on request. */}
+          {(showAllVoyages ? filteredData : filteredData.slice(0, VOYAGE_PREVIEW)).map((voyage) => (
             <div
               key={voyage.vesselId}
               className={cn(tableShell, "overflow-x-auto rounded-xl")}
@@ -484,7 +491,9 @@ export function DashboardShipmentsByVoyage() {
                   </span>
                   <div>
                   <p className={cn("font-semibold", brandText)}>
-                    {vesselLabel(voyage)}
+                    <EntityLink type="vessel" id={voyage.vesselId} title={vesselLabel(voyage) ?? undefined}>
+                      {vesselLabel(voyage)}
+                    </EntityLink>
                   </p>
                   <p className="text-sm text-muted-foreground">
                     ETD {formatDateTime(voyage.etd)}
@@ -593,7 +602,13 @@ export function DashboardShipmentsByVoyage() {
                 </TableBody>
               </Table>
             </div>
-          ))
+          ))}
+          {filteredData.length > VOYAGE_PREVIEW ? (
+            <Button variant="outline" className="mx-auto flex" onClick={() => setShowAllVoyages((v) => !v)}>
+              {showAllVoyages ? "Show fewer voyages" : `Show all ${filteredData.length} voyages`}
+            </Button>
+          ) : null}
+          </>
         )}
       </CardContent>
     </Card>

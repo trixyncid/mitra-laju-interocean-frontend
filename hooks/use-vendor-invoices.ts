@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   vendorInvoiceService,
   type VendorInvoiceBreakdownInput,
@@ -14,21 +14,6 @@ export const useVendorInvoices = (params: VendorInvoiceListParams, enabled = tru
   return useQuery({
     queryKey: vendorInvoiceKeys.list(params),
     queryFn: () => vendorInvoiceService.getAll(params),
-    enabled,
-  })
-}
-
-/** Loads vendor invoices batch by batch for continuous scrolling. */
-export const useInfiniteVendorInvoices = (
-  params: Omit<VendorInvoiceListParams, "page">,
-  enabled = true
-) => {
-  return useInfiniteQuery({
-    queryKey: [...vendorInvoiceKeys.lists(), "infinite", params],
-    queryFn: ({ pageParam }) => vendorInvoiceService.getAll({ ...params, page: pageParam }),
-    initialPageParam: 1,
-    getNextPageParam: (last) =>
-      last.pagination.page < last.pagination.totalPages ? last.pagination.page + 1 : undefined,
     enabled,
   })
 }
@@ -68,7 +53,12 @@ export const useCreateVendorInvoice = () => {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (vendorInvoice: CreateVendorInvoiceInput) => vendorInvoiceService.create(vendorInvoice),
+    // The create endpoint has no status field, so a paid invoice is marked paid right after.
+    mutationFn: async ({ paid, ...vendorInvoice }: CreateVendorInvoiceInput & { paid?: boolean }) => {
+      const created = await vendorInvoiceService.create(vendorInvoice)
+      if (!paid) return created
+      return vendorInvoiceService.update(created.id, { status: "PAID", paymentDate: vendorInvoice.paymentDate ?? null })
+    },
     onSuccess: () => {
       invalidateVendorInvoice(queryClient)
       toast.success("Vendor invoice created")
@@ -109,7 +99,7 @@ export const useCreateVendorInvoiceBreakdown = (vendorInvoiceId: string) => {
       vendorInvoiceService.createBreakdown(vendorInvoiceId, breakdown),
     onSuccess: () => {
       invalidateVendorInvoice(queryClient, vendorInvoiceId)
-      toast.success("Line item added")
+      toast.success("Charge added")
     },
   })
 }
@@ -127,7 +117,7 @@ export const useUpdateVendorInvoiceBreakdown = (vendorInvoiceId: string) => {
     }) => vendorInvoiceService.updateBreakdown(vendorInvoiceId, breakdownId, breakdown),
     onSuccess: () => {
       invalidateVendorInvoice(queryClient, vendorInvoiceId)
-      toast.success("Line item updated")
+      toast.success("Charge updated")
     },
   })
 }
@@ -140,7 +130,7 @@ export const useDeleteVendorInvoiceBreakdown = (vendorInvoiceId: string) => {
       vendorInvoiceService.deleteBreakdown(vendorInvoiceId, breakdownId),
     onSuccess: () => {
       invalidateVendorInvoice(queryClient, vendorInvoiceId)
-      toast.success("Line item removed")
+      toast.success("Charge removed")
     },
   })
 }

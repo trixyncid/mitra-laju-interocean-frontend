@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { ColumnFilterHeader } from "@/components/column-filter/column-filter"
@@ -27,12 +26,14 @@ export const columns: ColumnDef<CustomerInvoice>[] = [
     id: "invoiceNumber",
     header: () => <ColumnFilterHeader sortKey="invoiceNumber" label="Invoice #" />,
     cell: ({ row }) => (
-      <Link
+      <RecordLink
+        module="CUSTOMER_INVOICE"
         href={`/dashboard/customer-invoices/${row.original.id}`}
+        view={{ type: "customerInvoice", id: row.original.id }}
         className="font-mono text-[13px] font-semibold whitespace-nowrap text-foreground hover:underline"
       >
         {row.original.customerInvoiceNumber}
-      </Link>
+      </RecordLink>
     ),
   },
   {
@@ -43,7 +44,18 @@ export const columns: ColumnDef<CustomerInvoice>[] = [
       const name = sales.customer?.customerName ?? sales.shipment?.customerCode?.customerName
       return name ? (
         <div className="flex min-w-0 max-w-[14rem] flex-col">
-          <span className="truncate text-foreground">{name}</span>
+          {sales.customer ? (
+            <RecordLink
+              module="CUSTOMER"
+              href={`/dashboard/customers/${sales.customer.id}`}
+              view={{ type: "customer", id: sales.customer.id }}
+              className="truncate text-foreground hover:underline"
+            >
+              {name}
+            </RecordLink>
+          ) : (
+            <span className="truncate text-foreground">{name}</span>
+          )}
           {sales.customer?.customerCode ? <span className="text-xs text-muted-foreground">{sales.customer.customerCode}</span> : null}
         </div>
       ) : (
@@ -126,6 +138,7 @@ export const columns: ColumnDef<CustomerInvoice>[] = [
           <RecordLink
             module="SALES"
             href={`/dashboard/sales/${sales.id}`}
+            view={{ type: "sales", id: sales.id }}
             className="font-mono text-xs whitespace-nowrap text-foreground hover:underline"
           >
             {sales.salesNumber}

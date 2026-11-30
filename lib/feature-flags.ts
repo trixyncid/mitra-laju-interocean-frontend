@@ -9,8 +9,6 @@ export const SELLING_MODULE_ENABLED = true
 export const SALES_MODULE_ENABLED = true
 /** Customer invoices bill a sales job's selling lines (sales → selling → invoice). */
 export const CUSTOMER_INVOICE_MODULE_ENABLED = true
-// The old per-shipment invoice screens target the previous model, so they stay off.
-export const LEGACY_INVOICE_SCREENS_ENABLED = false
 
 /** True when any financial module is visible. */
 export const FINANCIAL_MODULES_ENABLED =
@@ -29,5 +27,5 @@ export function isModuleEnabled(module: string) {
   return true
 }
 
-/** "How the business is doing" on the overview (profit, cash, money leaks). Hidden for now. */
-export const BUSINESS_OVERVIEW_ENABLED = false
+/** "How the business is doing" on the overview (profit, cash, money leaks). Shows a single prompt until financial data exists. */
+export const BUSINESS_OVERVIEW_ENABLED = true

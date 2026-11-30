@@ -10,7 +10,6 @@ import {
   useReactTable,
 } from "@tanstack/react-table"
 
-import { VendorInvoiceExportActions } from "@/app/dashboard/vendor-invoices/vendor-invoice-export-actions"
 import { DataTablePagination } from "@/components/data-table-pagination"
 import {
   type AppliedTableFilters,
@@ -101,8 +100,7 @@ export function BreakdownDataTable({
         searchPlaceholder="Search description, container, vendor, invoice, vessel..."
         applied={applied}
         onApply={onApply}
-        extra={<VendorInvoiceExportActions />}
-      />
+        />
 
       <ActiveColumnFilters />
 

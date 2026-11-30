@@ -1,9 +1,9 @@
 "use client"
 
-import Link from "next/link"
 import { useState } from "react"
 import { IconCalendarEvent, IconSearch, IconShip } from "@tabler/icons-react"
 
+import { RecordLink } from "@/components/record-link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ShipmentLifecycleChip } from "@/components/ui/status-chip"
@@ -11,7 +11,7 @@ import { tableSearchInput } from "@/lib/design"
 import { SHIPMENT_STATUS_OPTIONS } from "@/lib/shipment-status"
 import type { CustomerShipment } from "@/lib/types/entity-details"
 import { cn, localDate } from "@/lib/utils"
-import { vesselLabel } from "@/lib/shipment-reference"
+import { shipmentReference, vesselLabel } from "@/lib/shipment-reference"
 
 const PAGE = 12
 
@@ -56,12 +56,14 @@ function RouteCard({ shipment }: { shipment: CustomerShipment }) {
         <div className="min-w-0">
           <p className="text-muted-foreground">Vessel</p>
           <p className="truncate font-medium text-foreground">
-            <Link
+            <RecordLink
+              module="SHIPMENT"
               href={`/dashboard/shipments/${shipment.id}`}
+              view={{ type: "shipment", id: shipment.id, title: shipmentReference(shipment) }}
               className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
             >
               {vesselLabel(vessel) ?? "No vessel yet"}
-            </Link>
+            </RecordLink>
           </p>
         </div>
         <div className="min-w-0">

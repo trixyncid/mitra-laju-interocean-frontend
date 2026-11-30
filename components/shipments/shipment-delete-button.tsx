@@ -37,18 +37,24 @@ export function ShipmentDeleteButton({
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Delete shipment">
-          <IconTrash className="text-[var(--mli-on-error-container)] hover:bg-[var(--mli-error-container)]" />
+        <Button variant="outline" className="text-[var(--mli-on-error-container)]">
+          <IconTrash />
+          Delete
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Delete Shipment</DialogTitle>
+          <DialogTitle>Delete this shipment?</DialogTitle>
         </DialogHeader>
         <DialogDescription>
-          Are you sure you want to delete this shipment? This action cannot be undone and will delete all related data.
+          The shipment and everything linked to it will be removed. This cannot be undone.
         </DialogDescription>
         <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline" disabled={deleteShipment.isPending}>
+              Cancel
+            </Button>
+          </DialogClose>
           <DeleteConfirmButton
             isPending={deleteShipment.isPending}
             onClick={() => {
@@ -63,11 +69,6 @@ export function ShipmentDeleteButton({
               })
             }}
           />
-          <DialogClose asChild>
-            <Button variant="secondary" disabled={deleteShipment.isPending}>
-              Cancel
-            </Button>
-          </DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>

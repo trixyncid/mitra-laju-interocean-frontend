@@ -1,4 +1,5 @@
 import {
+  IconBuildingSkyscraper,
   IconBox,
   IconTruckDelivery,
   IconBriefcase,
@@ -58,41 +59,42 @@ export const NAV_ENTRIES: NavEntry[] = [
   {
     kind: "group",
     label: "Commercial",
+    // Ordered the way a job is worked: open it, cost it, charge it, bill it.
     items: [
       {
-        label: "Sales",
+        label: "Sales Jobs",
         href: "/dashboard/sales",
         icon: IconBriefcase,
         module: "SALES",
-        description: "Jobs tying shipments to their costs and charges",
-      },
-      {
-        label: "Vendor Invoices",
-        href: "/dashboard/vendor-invoices",
-        icon: IconFileDollar,
-        module: "VENDOR_INVOICE",
-        description: "Payables from vendors",
+        description: "Step 1 · Open a job for a shipment",
       },
       {
         label: "Costing",
         href: "/dashboard/costings",
         icon: IconCalculator,
         module: "COSTING",
-        description: "Job cost breakdowns",
+        description: "Step 2 · What we pay vendors, per job",
       },
       {
         label: "Selling",
         href: "/dashboard/sellings",
         icon: IconReceipt,
         module: "SELLING",
-        description: "Charges to customers and their margin",
+        description: "Step 3 · What we charge, per job",
       },
       {
         label: "Customer Invoices",
         href: "/dashboard/customer-invoices",
         icon: IconFileInvoice,
         module: "CUSTOMER_INVOICE",
-        description: "Bills to customers and what's still unpaid",
+        description: "Step 4 · Bill and track payment",
+      },
+      {
+        label: "Vendor Invoices",
+        href: "/dashboard/vendor-invoices",
+        icon: IconFileDollar,
+        module: "VENDOR_INVOICE",
+        description: "Bills we receive from vendors",
       },
     ],
   },
@@ -161,6 +163,14 @@ export const NAV_ENTRIES: NavEntry[] = [
         icon: IconShieldCog,
         module: "ROLE",
         description: "Permission sets",
+      },
+      {
+        label: "Company details",
+        href: "/dashboard/company",
+        icon: IconBuildingSkyscraper,
+        // Admin-only to change; shown to the same people who manage roles.
+        module: "ROLE",
+        description: "Address, NPWP, logo and bank accounts on invoices",
       },
     ],
   },

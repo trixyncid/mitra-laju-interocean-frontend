@@ -1,11 +1,9 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import {
   IconArrowUpRight,
   IconCircleCheck,
   IconCopy,
-  IconLayoutColumns,
   IconRotate,
   IconTrash,
 } from "@tabler/icons-react"
@@ -13,13 +11,12 @@ import type { Row } from "@tanstack/react-table"
 import { toast } from "sonner"
 
 import type { VendorInvoice } from "@/app/dashboard/vendor-invoices/columns"
+import { todayDateOnly } from "@/components/customer-invoices/invoice-format"
 import { RowActions } from "@/components/row-actions/row-actions"
-import { VendorInvoicePanel } from "@/components/vendor-invoices/vendor-invoice-panel"
 import { usePermissions } from "@/hooks/use-permissions"
 import { useDeleteVendorInvoice, useUpdateVendorInvoice } from "@/hooks/use-vendor-invoices"
 
 export default function VendorInvoiceActionCell({ row }: { row: Pick<Row<VendorInvoice>, "original"> }) {
-  const router = useRouter()
   const { can } = usePermissions()
   const deleteVendorInvoice = useDeleteVendorInvoice()
   const updateInvoice = useUpdateVendorInvoice()
@@ -34,38 +31,25 @@ export default function VendorInvoiceActionCell({ row }: { row: Pick<Row<VendorI
 
   // Same rule as the panel: paying keeps an existing payment date, else today.
   const setPaid = (nextPaid: boolean) => {
-    const today = new Date().toISOString().slice(0, 10)
     updateInvoice.mutate(
       {
         id: invoice.id,
         vendorInvoice: {
           status: nextPaid ? "PAID" : "UNPAID",
-          paymentDate: nextPaid ? invoice.paymentDate?.slice(0, 10) || today : null,
+          paymentDate: nextPaid ? invoice.paymentDate?.slice(0, 10) || todayDateOnly() : null,
         },
       },
-      {
-        onSuccess: () => toast.success(nextPaid ? "Marked as paid" : "Marked as unpaid"),
-        onError: (err: Error) => toast.error(err.message),
-      }
+      { onSuccess: () => toast.success(nextPaid ? "Marked as paid" : "Marked as unpaid") }
     )
   }
 
   return (
     <RowActions
       name={name}
-      quickLook={(close) => (
-        <VendorInvoicePanel vendorInvoiceId={invoice.id} onClose={close} onDeleted={close} className="h-full" />
-      )}
+      view={{ type: "vendorInvoice", id: invoice.id }}
       menu={[
         [
           { label: "Open full page", icon: <IconArrowUpRight />, href: `/dashboard/vendor-invoices/${invoice.id}` },
-          {
-            label: "Open in split view",
-            icon: <IconLayoutColumns />,
-            onSelect: () => {
-              router.push(`/dashboard/vendor-invoices?invoice=${invoice.id}`)
-            },
-          },
           { label: "Copy invoice number", icon: <IconCopy />, copy: invoice.vendorInvoiceNumber },
         ],
         [
@@ -92,12 +76,8 @@ export default function VendorInvoiceActionCell({ row }: { row: Pick<Row<VendorI
             tone: "danger",
             confirm: {
               title: "Delete vendor invoice?",
-              description: `This permanently removes ${invoice.vendorInvoiceNumber} and all line items.`,
-              onConfirm: () =>
-                deleteVendorInvoice.mutateAsync(invoice.id).catch((error: Error) => {
-                  toast.error(error.message)
-                  throw error
-                }),
+              description: `This permanently removes ${invoice.vendorInvoiceNumber} and all its charges.`,
+              onConfirm: () => deleteVendorInvoice.mutateAsync(invoice.id),
             },
           },
         ],

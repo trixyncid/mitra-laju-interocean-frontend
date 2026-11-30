@@ -146,8 +146,8 @@ export function ColumnFilterHeader({
       aria-haspopup="dialog"
       className={cn(
         appearance === "pill"
-          ? "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/20"
-          : "-mx-2 inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 font-medium whitespace-nowrap transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/20",
+          ? "inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
+          : "-mx-2 inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 font-medium whitespace-nowrap transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
         appearance === "pill" &&
           (filtered || sortDir
             ? "border-primary/40 bg-secondary text-primary"
@@ -244,7 +244,7 @@ export function ActiveColumnFilters({ className }: { className?: string }) {
           </button>
         </span>
       ) : null}
-      <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={ctx.clearAll}>
+      <Button type="button" variant="outline" onClick={ctx.clearAll}>
         Clear all
       </Button>
     </div>
@@ -282,7 +282,7 @@ export function ColumnFilterBar({
         />
       ))}
       {anything ? (
-        <Button type="button" variant="ghost" size="sm" className="h-8 shrink-0 px-2 text-xs" onClick={ctx.clearAll}>
+        <Button type="button" variant="outline" className="shrink-0" onClick={ctx.clearAll}>
           Clear all
         </Button>
       ) : null}

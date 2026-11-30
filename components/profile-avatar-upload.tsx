@@ -166,7 +166,6 @@ export function ProfileAvatarUpload({
           <Button
             type="button"
             variant="outline"
-            size="sm"
             disabled={isBusy}
             onClick={() => fileInputRef.current?.click()}
           >
@@ -175,8 +174,7 @@ export function ProfileAvatarUpload({
           {hasAvatar ? (
             <Button
               type="button"
-              variant="ghost"
-              size="sm"
+              variant="outline"
               disabled={isBusy}
               onClick={handleRemove}
               className="text-[var(--mli-on-error-container)] hover:text-[var(--mli-on-error-container)]"

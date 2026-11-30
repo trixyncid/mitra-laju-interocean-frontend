@@ -16,14 +16,6 @@ export default function ShipmentLoading() {
                     </div>
                 </div>
 
-                <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                    {Array.from({ length: 4 }).map((_, index) => (
-                        <Skeleton
-                            key={index}
-                            className="h-28 rounded-md border border-[rgba(var(--mli-tint-rgb),0.35)] bg-[rgba(var(--mli-tint-rgb),0.3)]"
-                        />
-                    ))}
-                </div>
             </div>
 
             <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(260px,320px)] lg:items-start">

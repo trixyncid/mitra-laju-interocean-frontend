@@ -1,14 +1,10 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import { IconAlertTriangle, IconCalculator, IconChevronDown, IconHash, IconPackages, IconPlus, IconShip, IconTag } from "@tabler/icons-react"
+import { IconAlertTriangle, IconPackages, IconPlus, IconShip } from "@tabler/icons-react"
 
-import { CostingFormDialog } from "@/components/costings/costing-form-dialog"
-import { costingToLine, SalesLinePicker, sellingToLine, type PickedLine } from "@/components/sales/sales-line-picker"
-import { salesNumberPattern } from "@/components/sales/sales-pnl"
 import { ShipmentPicker } from "@/components/sales/shipment-picker"
 import { SearchableCombobox } from "@/components/searchable-combobox"
-import { SellingFormDialog } from "@/components/sellings/selling-form-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -21,7 +17,6 @@ import {
 } from "@/components/ui/dialog"
 import { useCustomerSearch } from "@/hooks/use-customer-search"
 import { useCreateSales, useUpdateSales } from "@/hooks/use-sales"
-import { usePermissions } from "@/hooks/use-permissions"
 import { shipmentReference } from "@/lib/shipment-reference"
 import type { Sales, SalesShipment, SalesType, SalesUpdate } from "@/lib/types/sales"
 import { cn } from "@/lib/utils"
@@ -47,8 +42,6 @@ type FormState = {
   salesType: SalesType
   shipment: SalesShipment | null
   customerId: string
-  costings: PickedLine[]
-  sellings: PickedLine[]
 }
 
 function initialState(sales?: Sales, defaultShipment?: SalesShipment): FormState {
@@ -56,33 +49,7 @@ function initialState(sales?: Sales, defaultShipment?: SalesShipment): FormState
     salesType: sales?.salesType ?? "SHIPMENT",
     shipment: sales?.shipment ?? defaultShipment ?? null,
     customerId: sales?.customerId ?? defaultShipment?.customerCodeId ?? NONE,
-    costings: [],
-    sellings: [],
   }
-}
-
-/** The number's shape, since the server assigns the sequence and letters on save. */
-function NumberPreview() {
-  const { prefix, roman, year } = salesNumberPattern()
-  const letters = <span className="text-muted-foreground">••</span>
-  return (
-    <div className="flex items-center gap-3 rounded-xl bg-muted/70 px-3.5 py-3">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-card text-muted-foreground">
-        <IconHash className="size-4" />
-      </span>
-      <div className="min-w-0">
-        <p className="font-mono text-sm font-semibold text-foreground">
-          {prefix}
-          {letters}
-          <span className="text-muted-foreground">###</span>/M{roman}
-          {letters}/{year}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Assigned when you save. ### is this month’s next number; •• are random letters.
-        </p>
-      </div>
-    </div>
-  )
 }
 
 export function SalesFormDialog({
@@ -111,17 +78,10 @@ export function SalesFormDialog({
   }
   const [values, setValues] = useState<FormState>(() => initialState(sales, defaultShipment))
   const [shipmentError, setShipmentError] = useState<string>()
-  const [linesOpen, setLinesOpen] = useState(false)
-  const [lineTab, setLineTab] = useState<"costings" | "sellings">("costings")
   const [customerSearch, setCustomerSearch] = useState("")
   const createSales = useCreateSales()
   const updateSales = useUpdateSales()
   const pending = createSales.isPending || updateSales.isPending
-  const { can, canPick } = usePermissions()
-  /** A costing or selling being created from the picker, prefilled with what was searched for. */
-  const [creating, setCreating] = useState<{ kind: "costings" | "sellings"; description: string } | null>(null)
-  const pickNew = (kind: "costings" | "sellings", line: PickedLine) =>
-    setValues((current) => ({ ...current, [kind]: [...current[kind], { ...line, isNew: true }] }))
   const customersQuery = useCustomerSearch(customerSearch, open)
 
   const isShipment = values.salesType === "SHIPMENT"
@@ -173,8 +133,6 @@ export function SalesFormDialog({
         salesType: values.salesType,
         ...(isShipment ? { shipmentId: values.shipment!.id } : {}),
         customerId,
-        costingIds: values.costings.map((line) => line.id),
-        sellingIds: values.sellings.map((line) => line.id),
       })
       onSaved?.(saved)
     } else {
@@ -188,13 +146,6 @@ export function SalesFormDialog({
     setOpen(false)
   }
 
-  const lineCount = values.costings.length + values.sellings.length
-  const canCreateCostings = can("COSTING", "create")
-  const canCreateSellings = can("SELLING", "create")
-  const canPickCostings = canPick("COSTING") || canCreateCostings
-  const canPickSellings = canPick("SELLING") || canCreateSellings
-  const createdCount = [...values.costings, ...values.sellings].filter((line) => line.isNew).length
-
   return (
     <Dialog
       open={open}
@@ -204,8 +155,6 @@ export function SalesFormDialog({
         if (next) {
           setValues(initialState(sales, defaultShipment))
           setShipmentError(undefined)
-          setLinesOpen(false)
-          setCreating(null)
         }
       }}
     >
@@ -222,6 +171,7 @@ export function SalesFormDialog({
           <DialogTitle>{mode === "create" ? "New sales job" : `Edit ${sales?.salesNumber}`}</DialogTitle>
           <DialogDescription>
             A sales job groups what a piece of work cost and what it was charged, so its profit is in one place.
+            {mode === "create" ? " After saving, you'll add its costs and sellings on the job page." : ""}
           </DialogDescription>
         </DialogHeader>
 
@@ -233,8 +183,6 @@ export function SalesFormDialog({
           }}
           className="space-y-5"
         >
-          {mode === "create" ? <NumberPreview /> : null}
-
           <fieldset>
             <legend className="mb-2 text-sm font-medium text-foreground">Type</legend>
             <div role="radiogroup" aria-label="Sales type" className="grid gap-2 sm:grid-cols-2">
@@ -301,83 +249,6 @@ export function SalesFormDialog({
             isSearching={customersQuery.isFetching}
           />
 
-          {mode === "create" && (canPickCostings || canPickSellings) ? (
-            <section className="rounded-xl border border-border">
-              <button
-                type="button"
-                aria-expanded={linesOpen}
-                onClick={() => setLinesOpen((value) => !value)}
-                className="flex w-full cursor-pointer items-center gap-3 p-3 text-left"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium text-foreground">Costings & sellings (optional)</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {lineCount
-                      ? `${values.costings.length} costing${values.costings.length === 1 ? "" : "s"} · ${values.sellings.length} selling${values.sellings.length === 1 ? "" : "s"} selected`
-                      : "Pick ones already entered, or create new ones here. You can also add them after creating the job."}
-                  </span>
-                </span>
-                <IconChevronDown className={cn("size-4 text-muted-foreground transition-transform", linesOpen && "rotate-180")} />
-              </button>
-              {linesOpen ? (
-                <div className="space-y-3 border-t border-border p-3">
-                  <div role="tablist" aria-label="Line type" className="flex gap-1">
-                    {(
-                      [
-                        { value: "costings", label: "Costings", icon: IconCalculator, count: values.costings.length, allowed: canPickCostings },
-                        { value: "sellings", label: "Sellings", icon: IconTag, count: values.sellings.length, allowed: canPickSellings },
-                      ] as const
-                    )
-                      .filter((tab) => tab.allowed)
-                      .map((tab) => {
-                        const active = lineTab === tab.value
-                        const Icon = tab.icon
-                        return (
-                          <button
-                            key={tab.value}
-                            type="button"
-                            role="tab"
-                            aria-selected={active}
-                            onClick={() => setLineTab(tab.value)}
-                            className={cn(
-                              "flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors",
-                              active ? "brand-fill" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                            )}
-                          >
-                            <Icon className="size-3.5" />
-                            {tab.label}
-                            {tab.count ? <span className="tabular-nums opacity-80">· {tab.count}</span> : null}
-                          </button>
-                        )
-                      })}
-                  </div>
-                  {lineTab === "costings" && canPickCostings ? (
-                    <SalesLinePicker
-                      kind="costings"
-                      selected={values.costings}
-                      onChange={(costings) => setValues((current) => ({ ...current, costings }))}
-                      enabled={open && linesOpen}
-                      onCreate={canCreateCostings ? (description) => setCreating({ kind: "costings", description }) : undefined}
-                    />
-                  ) : canPickSellings ? (
-                    <SalesLinePicker
-                      kind="sellings"
-                      selected={values.sellings}
-                      onChange={(sellings) => setValues((current) => ({ ...current, sellings }))}
-                      enabled={open && linesOpen}
-                      onCreate={canCreateSellings ? (description) => setCreating({ kind: "sellings", description }) : undefined}
-                    />
-                  ) : null}
-                  {createdCount ? (
-                    <p className="px-1 text-xs text-muted-foreground">
-                      New lines are saved straight away. If you cancel this job, they stay as lines without a sales job.
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-            </section>
-          ) : null}
-
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" disabled={pending} onClick={() => setOpen(false)}>
               Cancel
@@ -388,28 +259,6 @@ export function SalesFormDialog({
           </DialogFooter>
         </form>
 
-        {creating?.kind === "costings" ? (
-          <CostingFormDialog
-            mode="create"
-            defaultOpen
-            trigger={<span hidden />}
-            defaultDescription={creating.description}
-            pendingSalesJob="This new sales job, once it's created"
-            onSaved={(costing) => pickNew("costings", costingToLine(costing))}
-            onOpenChange={(next) => !next && setCreating(null)}
-          />
-        ) : null}
-        {creating?.kind === "sellings" ? (
-          <SellingFormDialog
-            mode="create"
-            defaultOpen
-            trigger={<span hidden />}
-            defaultDescription={creating.description}
-            pendingSalesJob="This new sales job, once it's created"
-            onSaved={(selling) => pickNew("sellings", sellingToLine(selling))}
-            onOpenChange={(next) => !next && setCreating(null)}
-          />
-        ) : null}
       </DialogContent>
     </Dialog>
   )

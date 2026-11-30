@@ -28,8 +28,8 @@ export default function UserActionCell({
   return (
     <div className="flex items-center gap-x-2">
       {canEditUsers ? (
-        <Button variant="outline" size="icon" asChild>
-          <Link href={`/dashboard/users/${row.original.id}`} aria-label={`Edit ${row.original.name}`}>
+        <Button variant="ghost" size="icon" asChild>
+          <Link href={`/dashboard/users/${row.original.id}`} aria-label={`Edit user ${row.original.name}`}>
             <IconPencil />
           </Link>
         </Button>

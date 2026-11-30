@@ -1,16 +1,7 @@
 import type { ShipmentServiceLine } from "@/app/dashboard/shipments/columns"
+import { EntityLink } from "@/components/shipments/entity-link"
 import { vendorLabel } from "@/lib/vendor-label"
 import { cn } from "@/lib/utils"
-
-/** "Trucking: Truck Co (TRK) · Freight: Freight Co (FRT)" — for one-line summaries. */
-export function summarizeServices(lines: ShipmentServiceLine[] | undefined) {
-  return (lines ?? [])
-    .map((line) => {
-      const vendor = vendorLabel(line.vendor)
-      return vendor ? `${line.service.serviceName}: ${vendor}` : line.service.serviceName
-    })
-    .join(" · ")
-}
 
 /** Each service on its own row with the vendor it is booked to. */
 export function ShipmentServiceList({
@@ -29,7 +20,9 @@ export function ShipmentServiceList({
           <li key={line.id ?? `${line.serviceId}-${index}`} className="flex items-baseline justify-between gap-3 px-3 py-2">
             <span className="shrink-0 text-xs font-medium text-muted-foreground">{line.service.serviceName}</span>
             <span className={cn("min-w-0 truncate text-right text-sm", vendor ? "font-medium text-foreground" : "text-muted-foreground")} title={vendor ?? undefined}>
-              {vendor ?? "No vendor yet"}
+              <EntityLink type="vendor" id={line.vendor?.id} title={line.vendor?.vendorName}>
+                {vendor ?? "No vendor yet"}
+              </EntityLink>
             </span>
           </li>
         )

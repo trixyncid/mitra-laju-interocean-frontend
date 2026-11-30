@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import {
   IconArrowUpRight,
@@ -14,7 +14,10 @@ import {
 } from "@tabler/icons-react"
 
 import { formatIdr } from "@/components/dashboard/overview-card"
+import { useOptionalEntityHub } from "@/components/entities/entity-hub"
+import { RecordLink } from "@/components/record-link"
 import { CustomerInvoiceFormDialog } from "@/components/customer-invoices/customer-invoice-form-dialog"
+import { JobQuickAdd } from "@/components/sales/add-to-job"
 import { JobFlow } from "@/components/sales/job-flow"
 import { SalesFormDialog } from "@/components/sales/sales-form-dialog"
 import { JOB_STATE_LABEL, salesPnl, type JobState } from "@/components/sales/sales-pnl"
@@ -95,13 +98,20 @@ export function SalesPanel({
   className,
 }: {
   salesId: string
+  /** Set in quick look, which shows a close button. */
   onClose?: () => void
   onDeleted?: () => void
   showOpenFullPage?: boolean
   className?: string
 }) {
   const { data: sales, isLoading, error } = useSales(salesId)
-  const { can, canRead, canView } = usePermissions()
+  const { can, canRead } = usePermissions()
+  const hub = useOptionalEntityHub()
+  const remember = hub?.remember
+  // Jobs you open show up under "Add to a job" in ⌘K.
+  useEffect(() => {
+    if (sales && remember) remember({ type: "sales", id: sales.id, title: sales.salesNumber })
+  }, [sales?.id, sales?.salesNumber, remember]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (isLoading) {
     return (
@@ -141,7 +151,7 @@ export function SalesPanel({
             </span>
             <div className="min-w-0">
               <div className="flex items-center gap-1">
-                <h2 className="font-mono text-base font-semibold tracking-[-0.01em] text-foreground sm:text-xl">
+                <h1 className="font-mono text-base font-semibold tracking-[-0.01em] text-foreground sm:text-xl">
                   {/* Narrow screens wrap after a slash, never mid-segment. */}
                   {sales.salesNumber.split("/").map((part, index) => (
                     <span key={index}>
@@ -150,17 +160,22 @@ export function SalesPanel({
                       {part}
                     </span>
                   ))}
-                </h2>
+                </h1>
                 <CopyButton value={sales.salesNumber} label="Sales number" />
               </div>
               <p className="flex items-center gap-1.5 truncate text-sm text-muted-foreground">
                 <IconUser className="size-4 shrink-0" />
-                {customer && canView("CUSTOMER") ? (
-                  <Link href={`/dashboard/customers/${customer.id}`} className="truncate hover:text-foreground hover:underline">
+                {customer ? (
+                  <RecordLink
+                    module="CUSTOMER"
+                    href={`/dashboard/customers/${customer.id}`}
+                    view={{ type: "customer", id: customer.id, title: customer.customerName }}
+                    className="truncate hover:text-foreground hover:underline"
+                  >
                     {customer.customerName} ({customer.customerCode})
-                  </Link>
+                  </RecordLink>
                 ) : (
-                  <span className="truncate">{customer ? `${customer.customerName} (${customer.customerCode})` : "No customer"}</span>
+                  <span className="truncate">No customer</span>
                 )}
               </p>
             </div>
@@ -193,29 +208,22 @@ export function SalesPanel({
               mode="edit"
               sales={sales}
               trigger={
-                <Button variant="outline" size="sm">
+                <Button variant="outline">
                   <IconPencil className="size-4" />
                   Edit job
                 </Button>
               }
             />
           ) : null}
-          {canInvoice ? (
+          <JobQuickAdd job={sales} showShortcuts />
+          {canInvoice && unbilledCount > 0 ? (
             <CustomerInvoiceFormDialog
               mode="create"
               salesId={sales.id}
+              // Straight to the new invoice; Back returns to this job.
+              onSaved={(invoice) => hub?.openView("customerInvoice", invoice.id, invoice.customerInvoiceNumber)}
               trigger={
-                <Button
-                  size="sm"
-                  disabled={unbilledCount === 0}
-                  title={
-                    unbilledCount
-                      ? undefined
-                      : sales.sellings.length
-                        ? "Every selling is already billed"
-                        : "Add sellings first"
-                  }
-                >
+                <Button>
                   <IconFileInvoice className="size-4" />
                   Create invoice
                 </Button>
@@ -244,11 +252,15 @@ export function SalesPanel({
               </p>
             </div>
             {canRead("shipments") ? (
-              <Button asChild variant="outline" size="sm">
-                <Link href={`/dashboard/shipments?shipment=${shipment.id}`}>
+              <Button asChild variant="outline">
+                <RecordLink
+                  module="SHIPMENT"
+                  href={`/dashboard/shipments/${shipment.id}`}
+                  view={{ type: "shipment", id: shipment.id, title: shipmentReference(shipment) }}
+                >
                   Open shipment
                   <IconArrowUpRight className="size-4" />
-                </Link>
+                </RecordLink>
               </Button>
             ) : null}
           </section>
@@ -257,7 +269,7 @@ export function SalesPanel({
         <section aria-label="Profit" className="@container rounded-xl border border-border p-4">
           <div>
             <h3 className="text-sm font-medium text-foreground">Job profit</h3>
-            <p className="text-xs text-muted-foreground">Before tax: sellings minus costings</p>
+            <p className="text-xs text-muted-foreground">Before tax: selling minus costs</p>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3 text-sm @xl:grid-cols-4 [&_p]:break-words">
             <div>
@@ -281,7 +293,7 @@ export function SalesPanel({
               </p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Margin</p>
+              <p className="text-xs text-muted-foreground">Margin %</p>
               <p className="font-medium tabular-nums">{state === "nothing" ? "—" : formatPercent(percent)}</p>
             </div>
           </div>

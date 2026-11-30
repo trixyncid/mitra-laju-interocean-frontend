@@ -351,7 +351,7 @@ function InvoiceLines({
               }
             }}
             placeholder="Search lines by description, container or amount…"
-            className="h-9 w-full rounded-full border border-border bg-card pl-10 pr-20 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:border-input focus:border-input focus:ring-[3px] focus:ring-ring/10"
+            className="h-9 w-full rounded-full border border-border bg-card pl-10 pr-20 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:border-input focus:border-input focus:ring-[3px] focus:ring-ring/40"
           />
           {term ? (
             <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs tabular-nums text-muted-foreground">
@@ -431,7 +431,6 @@ function InvoiceLines({
           <Button
             type="button"
             variant="outline"
-            size="sm"
             onClick={() =>
               onChange({
                 kind: "newLine",
@@ -546,7 +545,7 @@ export function VendorInvoiceLookup({
           value={term}
           onChange={(event) => setTerm(event.target.value)}
           placeholder="Type the vendor invoice number, e.g. INV/2026/10/0999"
-          className="h-10 w-full rounded-full border border-border bg-card pl-10 pr-10 font-mono text-sm outline-none transition-colors placeholder:font-sans placeholder:text-muted-foreground hover:border-input focus:border-input focus:ring-[3px] focus:ring-ring/10"
+          className="h-10 w-full rounded-full border border-border bg-card pl-10 pr-10 font-mono text-sm outline-none transition-colors placeholder:font-sans placeholder:text-muted-foreground hover:border-input focus:border-input focus:ring-[3px] focus:ring-ring/40"
         />
         {isFetching ? (
           <Loader2 className="absolute right-4 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />

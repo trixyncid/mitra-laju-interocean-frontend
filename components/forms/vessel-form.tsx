@@ -91,11 +91,11 @@ export default function VesselForm({
         <div>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogTrigger asChild>
-                    { mode === "edit" ? <Button variant="outline" size="icon"><Pencil /></Button> : <Button><IconPlus /> Add Vessel</Button>}
+                    { mode === "edit" ? <Button variant="ghost" size="icon" aria-label={`Edit vessel ${vesselName ?? ""}`.trim()}><Pencil /></Button> : <Button><IconPlus /> New vessel</Button>}
                 </DialogTrigger>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>{ mode === "edit" ? "Edit Vessel" : "Create New Vessel"}</DialogTitle>
+                        <DialogTitle>{ mode === "edit" ? "Edit vessel" : "New vessel"}</DialogTitle>
                     </DialogHeader>
                     <form
                         onSubmit={(e) => {
@@ -114,7 +114,7 @@ export default function VesselForm({
                                 {(field) => (
                                     <div className="my-3">
                                         <TextField
-                                            label="Vessel Name"
+                                            label="Vessel name"
                                             required
                                             id={field.name}
                                             name={field.name}
@@ -190,7 +190,7 @@ export default function VesselForm({
                                 {( field ) => (
                                     <div className="my-3">
                                         <DatePicker
-                                            label="Closing Reefer"
+                                            label="Closing reefer"
                                             id={field.name}
                                             value={field.state.value}
                                             onValueChange={(nextValue) => field.handleChange(nextValue)}

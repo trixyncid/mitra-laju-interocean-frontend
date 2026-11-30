@@ -46,7 +46,7 @@ export function OverviewCardLink({ href, label }: { href: string; label: string 
       href={href}
       aria-label={label}
       title={label}
-      className="flex size-9 items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/15"
+      className="flex size-9 items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
     >
       <IconArrowUpRight className="size-4" />
     </Link>
@@ -94,7 +94,8 @@ export function DeltaBadge({
 export function formatIdr(value: string | number) {
   const amount = typeof value === "string" ? parseFloat(value) : value
   if (Number.isNaN(amount)) return "—"
-  return amount.toLocaleString("id-ID", { style: "currency", currency: "IDR" })
+  // Rupiah has no cents in practice; keep decimals only when an amount really has them.
+  return amount.toLocaleString("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0, maximumFractionDigits: 2 })
 }
 
 export function formatIdrCompact(value: string | number) {
@@ -107,4 +108,22 @@ export function formatIdrCompact(value: string | number) {
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(amount)
+}
+
+/** Counts and TEU: Indonesian thousand separators. */
+export function formatCount(value: number) {
+  return value.toLocaleString("id-ID")
+}
+
+export function formatPercent(value: number) {
+  return `${value.toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`
+}
+
+/** Thin share bar for ranked lists; the row's text carries the number, so this is decoration for screen readers. */
+export function ShareBar({ share, className }: { share: number; className?: string }) {
+  return (
+    <div className={cn("h-2 w-full rounded-full bg-muted", className)} aria-hidden>
+      <div className="h-full rounded-full bg-[var(--chart-1)]" style={{ width: `${Math.max(0, Math.min(100, share))}%` }} />
+    </div>
+  )
 }

@@ -36,7 +36,6 @@ export function ShipmentStatusControl({
     >
       <SelectTrigger
         aria-label="Shipment status"
-        size="sm"
         className="w-full min-w-[148px]"
       >
         <SelectValue placeholder="Status" />

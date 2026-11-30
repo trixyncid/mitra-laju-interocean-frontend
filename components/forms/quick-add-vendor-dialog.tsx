@@ -90,7 +90,7 @@ export function QuickAddVendorDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle>Add vendor</DialogTitle>
+          <DialogTitle>New vendor</DialogTitle>
           <DialogDescription>
             Create a vendor in master data and select it on this shipment.
           </DialogDescription>

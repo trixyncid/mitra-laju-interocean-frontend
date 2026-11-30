@@ -51,6 +51,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The user guide PDFs are read from disk by their route, not served from /public.
+  outputFileTracingIncludes: { "/dashboard/guide/[file]": ["./guides/*.pdf"] },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }]
   },

@@ -91,17 +91,11 @@ export default function DocumentUploadForm({
       setOpen(false)
       form.reset()
     },
-    onError: (error: Error) => {
-      toast.error(error.message)
-    },
   }
   const closeAfterDelete = {
     onSuccess: () => {
       setDeleteOpen(false)
       form.reset()
-    },
-    onError: (error: Error) => {
-      toast.error(error.message)
     },
   }
 
@@ -173,12 +167,12 @@ export default function DocumentUploadForm({
         {mode === "edit" && hideEdit ? null : (
           <DialogTrigger asChild>
             {mode === "create" ? (
-              <Button variant="outline" size="sm">
+              <Button variant="outline">
                 <IconPlus className="size-4 text-muted-foreground" />
                 Upload
               </Button>
             ) : (
-              <Button variant="outline" size="icon">
+              <Button variant="ghost" size="icon" aria-label={`Rename ${attachmentName ?? "document"}`}>
                 <IconPencil className="size-4 text-muted-foreground" />
               </Button>
             )}
@@ -187,7 +181,7 @@ export default function DocumentUploadForm({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {mode === "create" ? "Upload New Document" : "Edit Document"}
+              {mode === "create" ? "Upload document" : "Rename document"}
             </DialogTitle>
             <DialogDescription>
               {mode === "create"
@@ -227,7 +221,7 @@ export default function DocumentUploadForm({
             >
               {(field) => (
                 <TextField
-                  label="Document Name"
+                  label="Document name"
                   required
                   id={field.name}
                   name={field.name}
@@ -242,7 +236,7 @@ export default function DocumentUploadForm({
               <DialogClose asChild>
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant="outline"
                   disabled={isCreatePending || isUpdatePending}
                 >
                   Cancel
@@ -260,7 +254,7 @@ export default function DocumentUploadForm({
                     : "Upload"
                   : isUpdatePending
                     ? "Updating…"
-                    : "Save Changes"}
+                    : "Save changes"}
               </Button>
             </DialogFooter>
           </form>
@@ -276,13 +270,13 @@ export default function DocumentUploadForm({
           }}
         >
           <DialogTrigger asChild>
-            <Button variant="outline" size="icon">
+            <Button variant="ghost" size="icon" aria-label={`Delete ${attachmentName ?? "document"}`}>
               <IconTrash className="size-4 text-[var(--mli-on-error-container)]" />
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Delete Document</DialogTitle>
+              <DialogTitle>Delete document?</DialogTitle>
             </DialogHeader>
             <DialogDescription>
               Are you sure you want to delete this document? This action cannot
@@ -303,7 +297,7 @@ export default function DocumentUploadForm({
                 }}
               />
               <DialogClose asChild>
-                <Button variant="secondary" disabled={isDeletePending}>
+                <Button variant="outline" disabled={isDeletePending}>
                   Cancel
                 </Button>
               </DialogClose>

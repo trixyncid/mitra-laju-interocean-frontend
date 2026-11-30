@@ -1,7 +1,6 @@
 "use client"
 
 import { useMemo } from "react"
-import { IconLayoutList, IconShip, IconTable } from "@tabler/icons-react"
 
 import { useVessels } from "@/hooks/use-vessels"
 import { usePersistedTableState } from "@/hooks/use-persisted-table-state"
@@ -16,21 +15,15 @@ import {
     DashboardPageHeader,
 } from "@/components/layout/dashboard-page"
 import { ActionGate } from "@/components/write-gates"
-import { DataTableToolbar } from "@/components/data-table-toolbar"
-import { ActiveColumnFilters, ColumnFilterBar } from "@/components/column-filter/column-filter"
-import { VesselExportButton } from "@/components/vessels/vessel-export-button"
-import { VESSEL_FILTER_BAR } from "@/components/vessels/vessel-filter-fields"
 import { VesselFilterProvider, vesselFilterParams } from "@/components/vessels/vessel-filter-provider"
-import { ReferenceEmpty } from "@/components/reference/reference-empty"
-import { ReferencePager } from "@/components/reference/reference-pager"
-import { SailingSchedule } from "@/components/reference/sailing-schedule"
-import { useStoredView } from "@/components/reference/use-stored-view"
-import { cn } from "@/lib/utils"
-
-const VIEWS = ["schedule", "table"] as const
+import { useEntityHub } from "@/components/entities/entity-hub"
+import { ListModeTabs, ListPivot, useListMode } from "@/components/pivot/list-pivot"
+import { vesselKeys } from "@/lib/query-keys"
+import { vesselsService } from "@/services/vessels.service"
+import type { Vessel } from "./columns"
+import { VESSEL_PIVOT_FIELDS, VESSEL_PIVOT_PRESETS } from "./pivot-fields"
 
 export default function VesselMasterDataPage() {
-    const [view, setView] = useStoredView("mli:vessels-view", VIEWS, "schedule")
     const {
         applied,
         page,
@@ -40,12 +33,19 @@ export default function VesselMasterDataPage() {
         setPageSize,
         isRestored,
     } = usePersistedTableState("vessels", 50)
-    // Status and dates are column filters now; both views share them.
     const params = useMemo(
         () => ({ page, pageSize, ...vesselFilterParams(applied) }),
         [page, pageSize, applied]
     )
-    const { data, isLoading, error } = useVessels(params, isRestored)
+    const [mode, setMode] = useListMode()
+    const hub = useEntityHub()
+    // Pivot: every row matching the table's search and column filters (sort doesn't matter).
+    const pivotFilters = useMemo(() => {
+        const { search, columns } = vesselFilterParams(applied)
+        return { search, columns }
+    }, [applied])
+    const activeFilters = (applied.search ? 1 : 0) + Object.keys(pivotFilters.columns ?? {}).length
+    const { data, isLoading, error } = useVessels(params, isRestored && mode === "table")
     const vessels = data?.items ?? []
     const pagination = data?.pagination ?? { page, pageSize, total: 0, totalPages: 1 }
 
@@ -54,103 +54,60 @@ export default function VesselMasterDataPage() {
     return (
         <DashboardPage atmosphere>
             <DashboardPageHeader
-                title="Sailing schedule"
-                description="Vessels and voyages in order of departure (ETD), with the last day to bring reefer containers."
+                title="Vessels"
+                description="Vessels and voyages with their departure (ETD), arrival (ETA) and the last day to bring reefer containers."
                 action={
-                    <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                        <div role="radiogroup" aria-label="View" className="flex rounded-full surface p-1">
-                            {VIEWS.map((option) => (
-                                <button
-                                    key={option}
-                                    type="button"
-                                    role="radio"
-                                    aria-checked={view === option}
-                                    onClick={() => setView(option)}
-                                    className={cn(
-                                        "flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors",
-                                        view === option
-                                            ? "brand-fill text-primary-foreground shadow-sm"
-                                            : "text-muted-foreground hover:text-foreground"
-                                    )}
-                                >
-                                    {option === "schedule" ? <IconLayoutList className="size-4" /> : <IconTable className="size-4" />}
-                                    {option === "schedule" ? "Schedule" : "Table"}
-                                </button>
-                            ))}
-                        </div>
-                        <ActionGate module="VESSEL" action="create">
-                            <VesselForm
-                                mode="create"
-                                id={undefined}
-                                vesselName={undefined}
-                                voyageNumber={undefined}
-                                etd={undefined}
-                                eta={undefined}
-                                closingReefer={undefined}
-                                isActive={true}
-                            />
-                        </ActionGate>
-                    </div>
+                    <ActionGate module="VESSEL" action="create">
+                        <VesselForm
+                            mode="create"
+                            id={undefined}
+                            vesselName={undefined}
+                            voyageNumber={undefined}
+                            etd={undefined}
+                            eta={undefined}
+                            closingReefer={undefined}
+                            isActive={true}
+                        />
+                    </ActionGate>
                 }
             />
+            <ListModeTabs mode={mode} onChange={setMode} label="Vessels view" />
             <DashboardPageCard>
+                {mode === "pivot" && isRestored ? (
+                    <ListPivot<Vessel>
+                        noun="vessels"
+                        queryKey={[...vesselKeys.lists(), "pivot", pivotFilters]}
+                        fetchPage={(page, size) => vesselsService.getAll({ ...pivotFilters, page, pageSize: size })}
+                        activeFilters={activeFilters}
+                        fields={VESSEL_PIVOT_FIELDS}
+                        storageKey="vessels"
+                        presets={VESSEL_PIVOT_PRESETS}
+                        getRowLabel={(row) => `${row.vesselName} ${row.voyageNumber}`}
+                        onOpenRecord={(row) => row.id && hub.openView("vessel", row.id, `${row.vesselName} ${row.voyageNumber}`)}
+                    />
+                ) : (
                 <VesselFilterProvider
                     applied={applied}
                     onChange={({ columns: nextColumns, sort }) => setApplied({ ...applied, columns: nextColumns, sort })}
                 >
-                    {view === "table" ? (
-                        !isRestored || isLoading ? (
-                            <TableSkeleton />
-                        ) : (
-                            <DataTable
-                                columns={columns}
-                                data={vessels}
-                                page={pagination.page}
-                                pageSize={pagination.pageSize}
-                                totalPages={pagination.totalPages}
-                                totalRows={pagination.total}
-                                applied={applied}
-                                onApply={setApplied}
-                                onPageChange={setPage}
-                                onPageSizeChange={setPageSize}
-                            />
-                        )
+                    {!isRestored || isLoading ? (
+                        <TableSkeleton />
                     ) : (
-                        <>
-                            <DataTableToolbar
-                                searchPlaceholder="Search vessel or voyage..."
-                                applied={applied}
-                                onApply={setApplied}
-                                extra={<VesselExportButton applied={applied} totalRows={pagination.total} />}
-                            />
-                            <ColumnFilterBar items={VESSEL_FILTER_BAR} className="mb-3" />
-                            <ActiveColumnFilters />
-                            {!isRestored || isLoading ? (
-                                <TableSkeleton />
-                            ) : vessels.length === 0 ? (
-                                <ReferenceEmpty
-                                    icon={<IconShip />}
-                                    title="No vessels found"
-                                    description="Try another name or date, or clear the filters."
-                                />
-                            ) : (
-                                <div className="space-y-6">
-                                    <SailingSchedule vessels={vessels} partial={pagination.totalPages > 1} />
-                                    <ReferencePager
-                                        className="border-t border-border/70 pt-4"
-                                        page={pagination.page}
-                                        pageSize={pagination.pageSize}
-                                        totalPages={pagination.totalPages}
-                                        total={pagination.total}
-                                        noun="vessels"
-                                        onPageChange={setPage}
-                                        onPageSizeChange={setPageSize}
-                                    />
-                                </div>
-                            )}
-                        </>
+                        <DataTable
+                            columns={columns}
+                            data={vessels}
+                            page={pagination.page}
+                            pageSize={pagination.pageSize}
+                            totalPages={pagination.totalPages}
+                            totalRows={pagination.total}
+                            applied={applied}
+                            onApply={setApplied}
+                            onPageChange={setPage}
+                            onPageSizeChange={setPageSize}
+                        />
                     )}
                 </VesselFilterProvider>
+                )}
             </DashboardPageCard>
         </DashboardPage>
     )

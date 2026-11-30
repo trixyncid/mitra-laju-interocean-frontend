@@ -1,9 +1,8 @@
 "use client"
 
 import { useMemo } from "react"
-import { IconAnchor } from "@tabler/icons-react"
 
-import type { Port } from "./columns"
+import { columns, type Port } from "./columns"
 import PortForm from "@/components/forms/port-form"
 import { usePorts } from "@/hooks/use-ports"
 import { usePersistedTableState } from "@/hooks/use-persisted-table-state"
@@ -15,11 +14,13 @@ import {
     DashboardPageHeader,
 } from "@/components/layout/dashboard-page"
 import { ActionGate } from "@/components/write-gates"
-import { DataTableToolbar } from "@/components/data-table-toolbar"
-import { PortAtlas } from "@/components/reference/port-atlas"
-import { ReferenceEmpty } from "@/components/reference/reference-empty"
-import { ReferencePager } from "@/components/reference/reference-pager"
+import { ServerEntityDataTable } from "@/components/server-entity-data-table"
 import { ACTIVE_STATUS_OPTIONS, type TableFilterConfig } from "@/lib/data-table-filters"
+import { useEntityHub } from "@/components/entities/entity-hub"
+import { ListModeTabs, ListPivot, useListMode } from "@/components/pivot/list-pivot"
+import { portKeys } from "@/lib/query-keys"
+import { portsService } from "@/services/ports.service"
+import { PORT_PIVOT_FIELDS, PORT_PIVOT_PRESETS } from "./pivot-fields"
 
 const portFilters: TableFilterConfig<Port> = {
     status: {
@@ -31,7 +32,6 @@ const portFilters: TableFilterConfig<Port> = {
 }
 
 export default function PortMasterDataPage() {
-    // Ports are grouped by country, so a bigger page keeps whole countries together.
     const {
         applied,
         page,
@@ -40,17 +40,16 @@ export default function PortMasterDataPage() {
         setPage,
         setPageSize,
         isRestored,
-    } = usePersistedTableState("ports.atlas", 50)
-    const params = useMemo(
-        () => ({
-            page,
-            pageSize,
-            search: applied.search || undefined,
-            status: applied.status as "all" | "true" | "false",
-        }),
-        [page, pageSize, applied]
+    } = usePersistedTableState("ports")
+    const [mode, setMode] = useListMode()
+    const hub = useEntityHub()
+    const filters = useMemo(
+        () => ({ search: applied.search || undefined, status: applied.status as "all" | "true" | "false" }),
+        [applied]
     )
-    const { data, isLoading, error } = usePorts(params, isRestored)
+    const params = useMemo(() => ({ page, pageSize, ...filters }), [page, pageSize, filters])
+    const activeFilters = (filters.search ? 1 : 0) + (filters.status !== "all" ? 1 : 0)
+    const { data, isLoading, error } = usePorts(params, isRestored && mode === "table")
     const ports = data?.items ?? []
     const pagination = data?.pagination ?? { page, pageSize, total: 0, totalPages: 1 }
 
@@ -59,43 +58,45 @@ export default function PortMasterDataPage() {
     return (
         <DashboardPage atmosphere>
             <DashboardPageHeader
-                title="Port atlas"
-                description="Every port you ship from or to, grouped by country. Ports that are not in use stay in old shipments but cannot be chosen for new ones."
+                title="Ports"
+                description="Every port you ship from or to. Inactive ports stay on old shipments but cannot be chosen for new ones."
                 action={
                     <ActionGate module="PORT" action="create">
                         <PortForm mode="create" portName={undefined} portCountry={undefined} isActive={true} id={undefined} />
                     </ActionGate>
                 }
             />
+            <ListModeTabs mode={mode} onChange={setMode} label="Ports view" />
             <DashboardPageCard>
-                <DataTableToolbar
-                    searchPlaceholder="Search by port name..."
-                    filters={portFilters}
-                    applied={applied}
-                    onApply={setApplied}
-                />
-                {!isRestored || isLoading ? (
-                    <TableSkeleton />
-                ) : ports.length === 0 ? (
-                    <ReferenceEmpty
-                        icon={<IconAnchor />}
-                        title="No ports found"
-                        description="Try another name, or clear the filters."
+                {mode === "pivot" && isRestored ? (
+                    <ListPivot<Port>
+                        noun="ports"
+                        queryKey={[...portKeys.lists(), "pivot", filters]}
+                        fetchPage={(page, size) => portsService.getAll({ ...filters, page, pageSize: size })}
+                        activeFilters={activeFilters}
+                        fields={PORT_PIVOT_FIELDS}
+                        storageKey="ports"
+                        presets={PORT_PIVOT_PRESETS}
+                        getRowLabel={(row) => row.portName}
+                        onOpenRecord={(row) => row.id && hub.openView("port", row.id, row.portName)}
                     />
+                ) : !isRestored || isLoading ? (
+                    <TableSkeleton />
                 ) : (
-                    <div className="space-y-6">
-                        <PortAtlas ports={ports} partial={pagination.totalPages > 1} />
-                        <ReferencePager
-                            className="border-t border-border/70 pt-4"
-                            page={pagination.page}
-                            pageSize={pagination.pageSize}
-                            totalPages={pagination.totalPages}
-                            total={pagination.total}
-                            noun="ports"
-                            onPageChange={setPage}
-                            onPageSizeChange={setPageSize}
-                        />
-                    </div>
+                    <ServerEntityDataTable
+                        columns={columns}
+                        data={ports}
+                        page={pagination.page}
+                        pageSize={pagination.pageSize}
+                        totalPages={pagination.totalPages}
+                        totalRows={pagination.total}
+                        applied={applied}
+                        onApply={setApplied}
+                        onPageChange={setPage}
+                        onPageSizeChange={setPageSize}
+                        searchPlaceholder="Search by port name..."
+                        filters={portFilters}
+                    />
                 )}
             </DashboardPageCard>
         </DashboardPage>

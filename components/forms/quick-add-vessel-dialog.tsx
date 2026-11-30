@@ -85,7 +85,7 @@ export function QuickAddVesselDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle>Add vessel</DialogTitle>
+          <DialogTitle>New vessel</DialogTitle>
           <DialogDescription>
             Create a vessel in master data and select it on this shipment.
           </DialogDescription>

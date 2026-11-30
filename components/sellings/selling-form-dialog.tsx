@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import { IconLink, IconPlus, IconSparkles } from "@tabler/icons-react"
+import { IconPlus, IconSparkles } from "@tabler/icons-react"
 
 import { formatIdr } from "@/components/dashboard/overview-card"
 import { SearchableCombobox } from "@/components/searchable-combobox"
@@ -46,9 +46,9 @@ type Errors = Partial<Record<keyof FormState, string>>
 
 const NONE = "-"
 
-function initialState(selling?: Selling, defaultSalesId?: string, defaultDescription = ""): FormState {
+function initialState(selling?: Selling, defaultSalesId?: string): FormState {
   return {
-    sellingDescription: selling?.sellingDescription ?? defaultDescription,
+    sellingDescription: selling?.sellingDescription ?? "",
     salesId: selling?.salesId ?? defaultSalesId ?? NONE,
     quantity: selling ? Number(selling.quantity) : 1,
     price: selling ? Number(selling.price) : "",
@@ -83,15 +83,9 @@ export function SellingFormDialog({
   onSaved,
   defaultOpen = false,
   onOpenChange,
-  defaultDescription,
-  pendingSalesJob,
 }: {
   mode: "create" | "edit"
   selling?: Selling
-  /** Prefills the description, e.g. with what was searched for. */
-  defaultDescription?: string
-  /** The job isn't saved yet: show this instead of the sales job picker and leave it unset. */
-  pendingSalesJob?: string
   defaultSalesId?: string
   /** Shown for `defaultSalesId` when it isn't among the recent sales options. */
   defaultSalesLabel?: string
@@ -105,14 +99,14 @@ export function SellingFormDialog({
     setOpenState(next)
     onOpenChange?.(next)
   }
-  const [values, setValues] = useState<FormState>(() => initialState(selling, defaultSalesId, defaultDescription))
+  const [values, setValues] = useState<FormState>(() => initialState(selling, defaultSalesId))
   const [errors, setErrors] = useState<Errors>({})
   const [salesSearch, setSalesSearch] = useState("")
   const createSelling = useCreateSellingLine()
   const updateSelling = useUpdateSellingLine()
   const pending = createSelling.isPending || updateSelling.isPending
 
-  const salesQuery = useSellingSalesOptions(salesSearch, open && !pendingSalesJob)
+  const salesQuery = useSellingSalesOptions(salesSearch, open)
 
   const salesOptions = salesQuery.data ?? []
   const salesItems = (() => {
@@ -189,7 +183,7 @@ export function SellingFormDialog({
         if (pending) return
         setOpen(next)
         if (next) {
-          setValues(initialState(selling, defaultSalesId, defaultDescription))
+          setValues(initialState(selling, defaultSalesId))
           setErrors({})
         }
       }}
@@ -206,7 +200,7 @@ export function SellingFormDialog({
         <DialogHeader>
           <DialogTitle>{mode === "create" ? "New selling line" : "Edit selling line"}</DialogTitle>
           <DialogDescription>
-            What you charge the customer. Link the costings it recovers to see the margin.
+            What you charge the customer. Add the costs charged on it to see its profit.
           </DialogDescription>
         </DialogHeader>
 
@@ -229,15 +223,6 @@ export function SellingFormDialog({
               error={errors.sellingDescription}
             />
           </div>
-          {pendingSalesJob ? (
-            <div className="sm:col-span-2">
-              <p className="mb-1.5 text-sm font-medium text-foreground">Sales job</p>
-              <p className="flex h-10 items-center gap-2 rounded-full bg-muted px-5 text-sm text-foreground">
-                <IconLink className="size-4 shrink-0 text-muted-foreground" />
-                <span className="truncate">{pendingSalesJob}</span>
-              </p>
-            </div>
-          ) : (
           <div className="sm:col-span-2">
             <SearchableCombobox
               label="Sales job"
@@ -252,14 +237,13 @@ export function SellingFormDialog({
               isSearching={salesQuery.isFetching}
             />
           </div>
-          )}
 
           {mode === "create" ? (
             <div className="space-y-2 rounded-xl border border-border p-3 sm:col-span-2">
               <div>
-                <p className="text-sm font-medium text-foreground">Costings (optional)</p>
+                <p className="text-sm font-medium text-foreground">Costs (optional)</p>
                 <p className="text-xs text-muted-foreground">
-                  The costs this charge recovers. Link any number now, or later from the selling.
+                  The costs charged on this line. Add any number now, or later from the selling.
                 </p>
               </div>
               <CostingMultiPicker
@@ -357,11 +341,11 @@ export function SellingFormDialog({
                   Cost <span className="font-medium tabular-nums text-foreground">{formatIdr(margin.cost)}</span>
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  Margin before tax{" "}
+                  Profit before tax{" "}
                   <span className="font-semibold tabular-nums text-foreground">{formatIdr(margin.margin)}</span>
                 </span>
                 <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", MARGIN_TONE[margin.state])}>
-                  {formatPercent(margin.percent)}
+                  Margin {formatPercent(margin.percent)}
                 </span>
               </div>
             ) : null}
@@ -372,7 +356,7 @@ export function SellingFormDialog({
               Cancel
             </Button>
             {mode === "create" ? (
-              <Button type="button" variant="secondary" disabled={pending} onClick={() => void submit(true)}>
+              <Button type="button" variant="outline" disabled={pending} onClick={() => void submit(true)}>
                 Save & add another
               </Button>
             ) : null}

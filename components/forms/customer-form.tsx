@@ -19,24 +19,12 @@ import { sameShipmentTypes } from "@/lib/shipment-types"
 import { zodOnChange } from "@/lib/zod-form"
 import { toast } from "sonner"
 
-export type CustomerFormValues = {
-  customerCode: string
-  customerName: string
-  npwp: string
-  address: string
-  shipmentTypes: NonNullable<Customer["shipmentTypes"]>
-  isActive: boolean
-}
-
 export default function CustomerForm({
   mode,
   customer,
-  onValuesChange,
 }: {
   mode: "edit" | "create"
   customer?: Customer
-  /** Called as the user types, e.g. to drive a live preview. */
-  onValuesChange?: (values: CustomerFormValues) => void
 }) {
   const router = useRouter()
   const createCustomer = useCreateCustomer()
@@ -51,9 +39,6 @@ export default function CustomerForm({
       address: customer?.address ?? "",
       shipmentTypes: customer?.shipmentTypes ?? [],
       isActive: customer?.isActive ?? true,
-    },
-    listeners: {
-      onChange: ({ formApi }) => onValuesChange?.(formApi.state.values),
     },
     onSubmit: async ({ value }) => {
       if (mode === "create") {
@@ -142,7 +127,7 @@ export default function CustomerForm({
         >
           {(field) => (
             <TextField
-              label="Customer Code"
+              label="Customer code"
               required
               id={field.name}
               name={field.name}
@@ -161,7 +146,7 @@ export default function CustomerForm({
         >
           {(field) => (
             <TextField
-              label="Customer Name"
+              label="Customer name"
               required
               id={field.name}
               name={field.name}
@@ -206,7 +191,7 @@ export default function CustomerForm({
         <form.Field name="npwp">
           {(field) => (
             <TextField
-              label="NPWP"
+              label="Tax ID (NPWP)"
               id={field.name}
               name={field.name}
               value={field.state.value}

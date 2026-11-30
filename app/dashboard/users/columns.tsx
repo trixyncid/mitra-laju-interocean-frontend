@@ -1,10 +1,10 @@
 "use client"
 
-import Link from "next/link"
-
 import UserActionCell from "@/components/action-cell/user-action-cell"
 import { ColumnFilterHeader } from "@/components/column-filter/column-filter"
 import { PersonAvatar } from "@/components/admin/person-avatar"
+import { RecordLink } from "@/components/record-link"
+import { RowActions } from "@/components/row-actions/row-actions"
 import { RoleChip } from "@/components/ui/role-chip"
 import { StatusChip } from "@/components/ui/status-chip"
 import { localDate } from "@/lib/utils"
@@ -62,16 +62,14 @@ export function getUserColumns({
           className="size-8"
           fallbackClassName="text-xs"
         />
-        {canEditUsers ? (
-          <Link
-            href={`/dashboard/users/${row.original.id}`}
-            className={`${primaryText} hover:underline`}
-          >
-            {row.original.name}
-          </Link>
-        ) : (
-          <span className={primaryText}>{row.original.name}</span>
-        )}
+        <RecordLink
+          module="USER"
+          href={`/dashboard/users/${row.original.id}`}
+          view={{ type: "user", id: row.original.id, title: row.original.name }}
+          className={`${primaryText} hover:underline`}
+        >
+          {row.original.name}
+        </RecordLink>
       </span>
     ),
   },
@@ -85,9 +83,17 @@ export function getUserColumns({
     accessorKey: "role",
     header: () => <ColumnFilterHeader field="role" sortKey="role" label="Role" />,
     ...textSort,
-    cell: ({ row }) => (
-      <RoleChip role={row.original.roleRef?.name ?? row.original.role} />
-    ),
+    cell: ({ row }) => {
+      const role = row.original.roleRef
+      const chip = <RoleChip role={role?.name ?? row.original.role} />
+      return role ? (
+        <RecordLink module="ROLE" href={`/dashboard/roles/${role.id}`} view={{ type: "role", id: role.id, title: role.name }}>
+          {chip}
+        </RecordLink>
+      ) : (
+        chip
+      )
+    },
   },
   {
     accessorKey: "isActive",
@@ -109,19 +115,17 @@ export function getUserColumns({
   },
   ]
 
-  if (canEditUsers || canDeleteUsers) {
-    columns.push({
-      ...actionColumn,
-      header: "Action",
-      cell: ({ row }) => (
-        <UserActionCell
-          row={row}
-          canEditUsers={canEditUsers}
-          canDeleteUsers={canDeleteUsers}
-        />
-      ),
-    })
-  }
+  columns.push({
+    ...actionColumn,
+    header: "Action",
+    cell: ({ row }) => (
+      <RowActions
+        name={row.original.name}
+        view={{ type: "user", id: row.original.id }}
+        primary={<UserActionCell row={row} canEditUsers={canEditUsers} canDeleteUsers={canDeleteUsers} />}
+      />
+    ),
+  })
 
   return columns
 }

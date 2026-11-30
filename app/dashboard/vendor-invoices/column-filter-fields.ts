@@ -10,7 +10,7 @@ export const INVOICE_FILTER_FIELDS: Record<string, ColumnFilterField> = {
   paymentMonth: { label: "Payment date", kind: "date" },
 }
 
-/** Column filters on the "All lines" table. */
+/** Column filters on the "All charges" table. */
 export const LINE_FILTER_FIELDS: Record<string, ColumnFilterField> = {
   vendor: { label: "Vendor", kind: "list" },
   invoiceMonth: { label: "Invoice date", kind: "date" },

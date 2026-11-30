@@ -243,8 +243,7 @@ function DateRangePanel({
           {autoApplyComplete ? null : (
             <Button
               type="button"
-              size="sm"
-              className="h-8 cursor-pointer px-3"
+              className="cursor-pointer"
               disabled={!draft?.from || !draft?.to}
               onClick={() => {
                 if (!draft?.from || !draft.to) return
@@ -364,7 +363,7 @@ export function DateRangePicker({
           <button
             type="button"
             className={cn(
-              "flex h-10 cursor-pointer items-center gap-2 rounded-full bg-card pl-1 pr-4 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/15 data-[state=open]:bg-muted",
+              "flex h-10 cursor-pointer items-center gap-2 rounded-full bg-card pl-1 pr-4 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 data-[state=open]:bg-muted",
               className
             )}
             aria-label={`${label} date range`}

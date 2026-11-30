@@ -27,12 +27,11 @@ export function RolePageHero({ role }: { role?: Role }) {
         <Button
           asChild
           variant="ghost"
-          size="sm"
           className="relative -ml-2 text-primary-foreground/85 hover:bg-white/10 hover:text-primary-foreground"
         >
           <Link href="/dashboard/roles">
             <IconArrowLeft className="size-4" />
-            All roles
+            Back to roles
           </Link>
         </Button>
       </div>

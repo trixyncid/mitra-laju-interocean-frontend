@@ -59,9 +59,8 @@ export function ReferencePager({
       <div className="flex items-center gap-2">
         <Select value={`${pageSize}`} onValueChange={(value) => onPageSizeChange(Number(value))}>
           <SelectTrigger
-            size="sm"
             aria-label="Items per page"
-            className={cn(glassControl, "h-8 min-w-[6.5rem] gap-1 rounded-full py-0 pl-3 pr-7 text-xs")}
+            className={cn(glassControl, "min-w-[6.5rem] gap-1 rounded-full py-0 pl-4 pr-7")}
           >
             <SelectValue />
           </SelectTrigger>

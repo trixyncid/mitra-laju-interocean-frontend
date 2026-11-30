@@ -2,71 +2,6 @@ export type ShipmentType = "EXPORT" | "IMPORT" | "DOMESTIC"
 
 export const SHIPMENT_TYPES: ShipmentType[] = ["EXPORT", "IMPORT", "DOMESTIC"]
 
-export function totalShipmentCount(counts: Record<ShipmentType, number>) {
-  return SHIPMENT_TYPES.reduce((sum, type) => sum + (counts[type] ?? 0), 0)
-}
-
-export interface DashboardDateRange {
-  startDate: string
-  endDate: string
-}
-
-export interface DashboardCustomerByShipments {
-  customerId: string
-  customerName: string
-  customerCode: string
-  shipmentCount: number
-}
-
-export interface DashboardVendorByVendorInvoice {
-  vendorId: string
-  vendorName: string
-  vendorCode: string
-  vendorInvoiceCount: number
-}
-
-export interface DashboardVendorByAmount {
-  vendorId: string
-  vendorName: string
-  vendorCode: string
-  totalAmount: string
-}
-
-export type ShipmentStatusCountKey = "DRAFT" | "BACKUP" | "ONGOING" | "FINISHED"
-
-export interface DashboardNamedCount {
-  name: string
-  count: number
-}
-
-export interface DashboardContainerStats {
-  total: number
-  teu: number
-  bySize: DashboardNamedCount[]
-  byType: DashboardNamedCount[]
-}
-
-export interface DashboardWeeklyVolume {
-  weekStart: string
-  EXPORT: number
-  IMPORT: number
-  DOMESTIC: number
-  containers: number
-}
-
-export interface DashboardData {
-  dateRange: DashboardDateRange
-  shipmentTypeCounts: Record<ShipmentType, number>
-  shipmentStatusCounts: Record<ShipmentStatusCountKey, number>
-  finishedInPeriod: number
-  containerStats: DashboardContainerStats
-  weeklyVolume: DashboardWeeklyVolume[]
-  topCustomersByShipments: DashboardCustomerByShipments[]
-  topVendorsByVendorInvoiceCount: DashboardVendorByVendorInvoice[]
-  topVendorsByTotalAmount: DashboardVendorByAmount[]
-  totalNetVendorInvoice: string
-}
-
 export interface DashboardQueryParams {
   startDate?: string
   endDate?: string
@@ -113,6 +48,10 @@ export interface BusinessTotals {
   profit: string
   /** Percent of revenue, null when there is no revenue. */
   margin: number | null
+  /** TEU moved by the jobs' shipments. */
+  teu: number
+  /** Profit per TEU; null when the jobs moved no containers. */
+  profitPerTeu: string | null
 }
 
 export type BusinessJobHealth = "healthy" | "thin" | "loss" | "nothing"
@@ -126,6 +65,8 @@ export interface BusinessAgingBucket {
 
 export interface BusinessData {
   generatedAt: string
+  /** False until anyone records a costing, selling or invoice. */
+  hasFinancialData: boolean
   range: { start: string; end: string }
   profit: {
     current: BusinessTotals
@@ -179,6 +120,106 @@ export interface BusinessData {
     unmatchedVendorLines: { lines: number; amount: string } | null
     looseCostings: number | null
     looseSellings: number | null
-    overdueArrivals: number | null
+    costsWithoutVendorBill: { count: number; amount: string } | null
+  }
+}
+
+export interface VolumeTotals {
+  shipments: number
+  containers: number
+  teu: number
+  customers: number
+}
+
+export type ByShipmentType = Record<ShipmentType, number>
+
+export type AttentionKey =
+  | "notOnSalesJob"
+  | "overdueArrivals"
+  | "staleDrafts"
+  | "missingEta"
+  | "missingBooking"
+  | "missingBl"
+  | "noContainers"
+  | "noDocuments"
+
+export interface AttentionShipment {
+  id: string
+  reference: string
+  customerName: string
+  status: ShipmentStatusKey
+  createdAt: string
+}
+
+export type ShipmentStatusKey = "DRAFT" | "BACKUP" | "ONGOING" | "FINISHED"
+
+/** `/dashboard/insights`: volume, growth, customers, lanes, partners and what needs action. */
+export interface InsightsData {
+  generatedAt: string
+  range: { start: string; end: string }
+  previousRange: { start: string; end: string }
+  headline: { current: VolumeTotals; previous: VolumeTotals }
+  /** Last 12 months ending with the timeframe's last month. */
+  trend: { month: string; shipments: ByShipmentType; teu: ByShipmentType }[]
+  customers: {
+    totalTeu: number
+    top1Share: number
+    top5Share: number
+    top: {
+      customerId: string
+      customerName: string
+      customerCode: string
+      shipments: number
+      teu: number
+      previousTeu: number
+      share: number
+    }[]
+    newCustomers: {
+      count: number
+      items: { customerId: string; customerName: string; customerCode: string; firstShipmentAt: string; shipments: number; teu: number }[]
+    }
+    atRisk: {
+      count: number
+      items: {
+        customerId: string
+        customerName: string
+        customerCode: string
+        shipmentsInYear: number
+        lastShipmentAt: string
+        daysSince: number
+        usualGapDays: number
+      }[]
+    }
+  }
+  lanes: {
+    routes: {
+      from: string | null
+      fromCountry: string | null
+      to: string | null
+      toCountry: string | null
+      shipments: number
+      teu: number
+      share: number
+    }[]
+    markets: {
+      countries: number
+      totalTeu: number
+      items: { country: string; exportTeu: number; importTeu: number; shipments: number; teu: number; share: number }[]
+    }
+  }
+  partners: {
+    serviceCode: string
+    serviceName: string
+    total: number
+    unassigned: number
+    vendorCount: number
+    topShare: number
+    vendors: { vendorId: string; vendorName: string; shipments: number; share: number }[]
+    otherShipments: number
+  }[]
+  attention: {
+    staleDraftDays: number
+    finishedNotOnSalesJob: number
+    items: { key: AttentionKey; count: number; sample: AttentionShipment[] }[]
   }
 }

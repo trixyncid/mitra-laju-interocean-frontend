@@ -1,10 +1,25 @@
 "use client"
 
-import { useState } from "react"
+import { JobQuickAdd } from "@/components/sales/add-to-job"
+import { useState, type ReactNode } from "react"
 import Link from "next/link"
-import { IconArrowUpRight, IconCalculator, IconLinkOff, IconPencil, IconPlus, IconTag, IconTrash, IconX } from "@tabler/icons-react"
+import {
+  IconArrowUpRight,
+  IconCalculator,
+  IconFileInvoice,
+  IconPencil,
+  IconPlus,
+  IconTag,
+  IconTrash,
+  IconUser,
+  IconX,
+} from "@tabler/icons-react"
 
+import { CustomerInvoiceFormDialog } from "@/components/customer-invoices/customer-invoice-form-dialog"
+import { INVOICE_STATUS_TONE } from "@/components/customer-invoices/invoice-format"
+import { useOptionalEntityHub } from "@/components/entities/entity-hub"
 import { RecordLink } from "@/components/record-link"
+import { RemoveLineButton } from "@/components/sales/remove-line-button"
 import { formatIdr } from "@/components/dashboard/overview-card"
 import { CostingMultiPicker } from "@/components/sellings/costing-multi-picker"
 import { SellingFormDialog } from "@/components/sellings/selling-form-dialog"
@@ -30,6 +45,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { SellingWriteGate } from "@/components/write-gates"
 import { useDeleteSellingLine, useLinkSellingCostings, useSellingLine, useUnlinkSellingCosting } from "@/hooks/use-selling-lines"
+import { usePermissions } from "@/hooks/use-permissions"
+import { CUSTOMER_INVOICE_MODULE_ENABLED } from "@/lib/feature-flags"
 import type { Costing } from "@/lib/types/costing"
 import type { Selling } from "@/lib/types/selling"
 import {
@@ -45,7 +62,14 @@ function amount(value: number | string, digits = 2) {
   return Number(value).toLocaleString("id-ID", { maximumFractionDigits: digits })
 }
 
-function LinkCostingsDialog({ selling }: { selling: Selling }) {
+/** Pick costs to charge on a selling. Also used on the sales job page. */
+export function LinkCostingsDialog({
+  selling,
+  trigger,
+}: {
+  selling: Pick<Selling, "id" | "sellingDescription" | "salesId">
+  trigger?: ReactNode
+}) {
   const [open, setOpen] = useState(false)
   const [selected, setSelected] = useState<Costing[]>([])
   const link = useLinkSellingCostings(selling.id)
@@ -59,16 +83,18 @@ function LinkCostingsDialog({ selling }: { selling: Selling }) {
       }}
     >
       <DialogTrigger asChild>
-        <Button size="sm">
-          <IconPlus className="size-4" />
-          Link costings
-        </Button>
+        {trigger ?? (
+          <Button>
+            <IconPlus className="size-4" />
+            Add costs
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Link costings</DialogTitle>
+          <DialogTitle>Add costs</DialogTitle>
           <DialogDescription>
-            Pick the costs “{selling.sellingDescription}” recovers. Only costings not linked to another selling are shown.
+            Pick the costs charged on “{selling.sellingDescription}”. Costs already charged on another selling aren&apos;t shown.
           </DialogDescription>
         </DialogHeader>
         <CostingMultiPicker selected={selected} onChange={setSelected} enabled={open} salesId={selling.salesId} />
@@ -82,7 +108,7 @@ function LinkCostingsDialog({ selling }: { selling: Selling }) {
             disabled={selected.length === 0 || link.isPending}
             onClick={() => link.mutate(selected.map((costing) => costing.id), { onSuccess: () => setOpen(false) })}
           >
-            {link.isPending ? "Linking…" : `Link ${selected.length || ""} costing${selected.length === 1 ? "" : "s"}`}
+            {link.isPending ? "Adding…" : `Add ${selected.length || ""} cost${selected.length === 1 ? "" : "s"}`}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -106,7 +132,7 @@ function DeleteSellingButton({ selling, onDeleted }: { selling: Selling; onDelet
           <DialogDescription>
             “{selling.sellingDescription}” will be removed.
             {selling.costings.length > 0
-              ? ` Its ${selling.costings.length} linked costing${selling.costings.length === 1 ? "" : "s"} will be released.`
+              ? ` Its ${selling.costings.length} cost${selling.costings.length === 1 ? "" : "s"} will no longer be charged on anything.`
               : ""}
           </DialogDescription>
         </DialogHeader>
@@ -134,6 +160,7 @@ export function SellingPanel({
   className,
 }: {
   sellingId: string
+  /** Set in quick look, which shows a close button. */
   onClose?: () => void
   onDeleted?: () => void
   showOpenFullPage?: boolean
@@ -141,6 +168,8 @@ export function SellingPanel({
 }) {
   const { data: selling, isLoading, error } = useSellingLine(sellingId)
   const unlink = useUnlinkSellingCosting(sellingId)
+  const { can } = usePermissions()
+  const hub = useOptionalEntityHub()
 
   if (isLoading) {
     return (
@@ -163,6 +192,9 @@ export function SellingPanel({
   const { revenue, cost, margin, percent, state } = sellingMargin(selling, selling.costings)
   const rate = Number(selling.currencyPrice)
   const costShare = revenue > 0 ? Math.min(100, (cost / revenue) * 100) : cost > 0 ? 100 : 0
+  const customer = selling.sales?.customer
+  const invoice = selling.customerInvoice
+  const canInvoice = CUSTOMER_INVOICE_MODULE_ENABLED && can("CUSTOMER_INVOICE", "create")
 
   return (
     <div className={cn("flex min-h-0 flex-col", className)}>
@@ -176,6 +208,21 @@ export function SellingPanel({
               <h2 className="text-lg font-semibold leading-snug tracking-[-0.02em] text-foreground sm:text-xl">
                 {selling.sellingDescription}
               </h2>
+              <p className="flex items-center gap-1.5 truncate text-sm text-muted-foreground">
+                <IconUser className="size-4 shrink-0" />
+                {customer ? (
+                  <RecordLink
+                    module="CUSTOMER"
+                    href={`/dashboard/customers/${customer.id}`}
+                    view={{ type: "customer", id: customer.id, title: customer.customerName }}
+                    className="truncate hover:text-foreground hover:underline"
+                  >
+                    {customer.customerName} ({customer.customerCode})
+                  </RecordLink>
+                ) : (
+                  <span className="truncate">No customer</span>
+                )}
+              </p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -200,21 +247,60 @@ export function SellingPanel({
           <span className={cn("rounded-full px-3 py-1 text-xs font-medium", MARGIN_TONE[state])}>
             {state === "uncosted" ? MARGIN_LABEL.uncosted : `${MARGIN_LABEL[state]} · ${formatPercent(percent)}`}
           </span>
-          <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
-            {selling.sales ? selling.sales.salesNumber : "No sales job"}
-          </span>
+          {selling.sales ? (
+            <RecordLink
+              module="SALES"
+              href={`/dashboard/sales/${selling.sales.id}`}
+              view={{ type: "sales", id: selling.sales.id, title: selling.sales.salesNumber }}
+              title="Open the sales job"
+              className="rounded-full bg-secondary px-3 py-1 font-mono text-xs font-medium text-secondary-foreground hover:underline"
+            >
+              {selling.sales.salesNumber}
+            </RecordLink>
+          ) : (
+            <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">No sales job</span>
+          )}
+          {selling.sales ? <JobQuickAdd job={selling.sales} /> : null}
+          {CUSTOMER_INVOICE_MODULE_ENABLED ? (
+            invoice ? (
+              <RecordLink
+                module="CUSTOMER_INVOICE"
+                href={`/dashboard/customer-invoices/${invoice.id}`}
+                view={{ type: "customerInvoice", id: invoice.id, title: invoice.customerInvoiceNumber }}
+                title="The customer invoice this line is billed on"
+                className={cn("rounded-full px-3 py-1 font-mono text-xs font-medium hover:underline", INVOICE_STATUS_TONE[invoice.customerInvoiceStatus])}
+              >
+                {invoice.customerInvoiceNumber}
+              </RecordLink>
+            ) : (
+              <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">Not billed</span>
+            )
+          ) : null}
           <SellingWriteGate>
             <SellingFormDialog
               mode="edit"
               selling={selling}
               trigger={
-                <Button variant="outline" size="sm">
+                <Button variant="outline">
                   <IconPencil className="size-4" />
                   Edit line
                 </Button>
               }
             />
           </SellingWriteGate>
+          {canInvoice && !invoice && selling.sales ? (
+            <CustomerInvoiceFormDialog
+              mode="create"
+              salesId={selling.sales.id}
+              onSaved={(created) => hub?.openView("customerInvoice", created.id, created.customerInvoiceNumber)}
+              trigger={
+                <Button>
+                  <IconFileInvoice className="size-4" />
+                  Create invoice
+                </Button>
+              }
+            />
+          ) : null}
           {selling.updatedBy?.name ? (
             <p className="ml-auto text-xs text-muted-foreground">
               Updated {localDate(selling.updatedAt)} by {selling.updatedBy.name}
@@ -257,17 +343,17 @@ export function SellingPanel({
           </div>
         </section>
 
-        <section aria-label="Margin" className="rounded-xl border border-border p-4">
+        <section aria-label="Costs and profit" className="rounded-xl border border-border p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h3 className="text-sm font-medium text-foreground">Costs & margin</h3>
-              <p className="text-xs text-muted-foreground">Before tax: revenue minus the linked costings</p>
+              <h3 className="text-sm font-medium text-foreground">Costs & profit</h3>
+              <p className="text-xs text-muted-foreground">Before tax: revenue minus the costs charged on this line</p>
             </div>
             <SellingWriteGate>
               <LinkCostingsDialog selling={selling} />
             </SellingWriteGate>
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
+          <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
             <div>
               <p className="text-xs text-muted-foreground">Revenue</p>
               <p className="font-medium tabular-nums">{formatIdr(revenue)}</p>
@@ -277,7 +363,7 @@ export function SellingPanel({
               <p className="font-medium tabular-nums">{selling.costings.length ? formatIdr(cost) : "—"}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Margin</p>
+              <p className="text-xs text-muted-foreground">Profit</p>
               <p
                 className={cn(
                   "font-medium tabular-nums",
@@ -285,8 +371,12 @@ export function SellingPanel({
                   state === "healthy" && "text-[var(--mli-positive)]"
                 )}
               >
-                {state === "uncosted" ? "—" : `${formatIdr(margin)} (${formatPercent(percent)})`}
+                {state === "uncosted" ? "—" : formatIdr(margin)}
               </p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Margin %</p>
+              <p className="font-medium tabular-nums">{state === "uncosted" ? "—" : formatPercent(percent)}</p>
             </div>
           </div>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--mli-success-container)]" role="img" aria-label={`Cost is ${Math.round(costShare)}% of revenue`}>
@@ -295,11 +385,11 @@ export function SellingPanel({
               style={{ width: `${costShare}%` }}
             />
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">Bar: cost as a share of revenue; the green remainder is margin.</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">Bar: cost as a share of revenue; the green remainder is profit.</p>
 
           {selling.costings.length === 0 ? (
             <p className="mt-4 rounded-lg bg-muted/70 px-3 py-4 text-center text-sm text-muted-foreground">
-              No costings linked. Linking is optional — add the costs this charge recovers to track its margin.
+              No costs added. Add the costs charged on this line to see its profit.
             </p>
           ) : (
             <ul className="mt-4 space-y-2">
@@ -310,28 +400,33 @@ export function SellingPanel({
                   </span>
                   <div className="min-w-0 flex-1">
                     <RecordLink module="COSTING"
-                      href={`/dashboard/costings?costing=${costing.id}`}
+                      href={`/dashboard/costings/${costing.id}`}
+                      view={{ type: "costing", id: costing.id, title: linkedCostingLabel(costing) }}
                       className="block truncate text-sm font-medium text-foreground hover:underline"
                     >
                       {linkedCostingLabel(costing)}
                     </RecordLink>
                     <p className="truncate text-xs text-muted-foreground">
-                      {costing.vendor.vendorName}
+                      <RecordLink
+                        module="VENDOR"
+                        href={`/dashboard/vendors/${costing.vendor.id}`}
+                        view={{ type: "vendor", id: costing.vendor.id }}
+                        className="hover:text-foreground hover:underline"
+                      >
+                        {costing.vendor.vendorName}
+                      </RecordLink>
                       {costing.costingSource === "VENDOR_INVOICE" ? " · from vendor invoice" : " · manual"}
                     </p>
                   </div>
                   <span className="shrink-0 text-sm font-medium tabular-nums">{formatIdr(vendorInvoiceLineGross(costing))}</span>
                   <SellingWriteGate>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Unlink ${linkedCostingLabel(costing)}`}
-                      title="Unlink"
-                      disabled={unlink.isPending}
-                      onClick={() => unlink.mutate(costing.id)}
-                    >
-                      <IconLinkOff className="size-4" />
-                    </Button>
+                    <RemoveLineButton
+                      label={`Remove ${linkedCostingLabel(costing)} from this selling`}
+                      title="Remove this cost?"
+                      description={`“${linkedCostingLabel(costing)}” will no longer be charged on “${selling.sellingDescription}”. The cost itself is kept.`}
+                      isPending={unlink.isPending}
+                      onConfirm={(done) => unlink.mutate(costing.id, { onSuccess: done })}
+                    />
                   </SellingWriteGate>
                 </li>
               ))}

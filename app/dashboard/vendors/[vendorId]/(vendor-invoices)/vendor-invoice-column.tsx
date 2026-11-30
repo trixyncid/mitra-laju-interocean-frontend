@@ -3,7 +3,7 @@
 import { localDate } from "@/lib/utils"
 import { ColumnDef } from "@tanstack/react-table"
 import { Info } from "lucide-react"
-import Link from "next/link"
+import { RecordLink } from "@/components/record-link"
 import {
   dateSort,
   numberSort,
@@ -25,7 +25,7 @@ export const columns: ColumnDef<VendorInvoice>[] = [
     ...textSort,
     cell: ({ row }) => {
       return <div className="font-bold flex items-center gap-x-1">
-        <Link href={`/dashboard/vendor-invoices/${row.original.id}`} className="hover:underline">{ row.original.invoiceNumber }</Link><Info className="w-3.5 h-3.5 text-muted-foreground" />
+        <RecordLink module="VENDOR_INVOICE" href={`/dashboard/vendor-invoices/${row.original.id}`} view={{ type: "vendorInvoice", id: row.original.id, title: row.original.invoiceNumber }} className="hover:underline">{row.original.invoiceNumber}</RecordLink><Info className="w-3.5 h-3.5 text-muted-foreground" />
       </div>
     }
   },

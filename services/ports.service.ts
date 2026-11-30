@@ -42,6 +42,7 @@ export const portsService = {
             pagination,
         }
     },
+    getById: async (id: string): Promise<Port> => apiClient.get<Port>(`/ports/${id}`),
     create: async (port: Port): Promise<Port> => {
         return apiClient.post<Port>("/ports", port);
     },

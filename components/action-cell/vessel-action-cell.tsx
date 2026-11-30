@@ -9,7 +9,7 @@ import { useDeleteVessel } from "@/hooks/use-vessels";
 import { useState } from "react";
 import { usePermissions } from "@/hooks/use-permissions";
 
-export default function VesselActionCell({ row }: { row: Pick<Row<Vessel>, "original"> }) {
+export default function VesselActionCell({ row, onDeleted }: { row: Pick<Row<Vessel>, "original">; onDeleted?: () => void }) {
     const { can } = usePermissions()
     const deleteVessel = useDeleteVessel()
     const [open, setOpen] = useState(false)
@@ -26,14 +26,14 @@ export default function VesselActionCell({ row }: { row: Pick<Row<Vessel>, "orig
             {canDelete ? (
             <Dialog open={open} onOpenChange={(next) => { if (deleteVessel.isPending) return; setOpen(next) }}>
                 <DialogTrigger asChild>
-                    <Button variant="ghost" size="icon"><IconTrash className="text-[var(--mli-on-error-container)] hover:bg-[var(--mli-error-container)]" /></Button>
+                    <Button variant="ghost" size="icon" aria-label={`Delete vessel ${row.original.vesselName}`}><IconTrash className="text-[var(--mli-on-error-container)] hover:bg-[var(--mli-error-container)]" /></Button>
                 </DialogTrigger>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Delete Vessel</DialogTitle>
+                        <DialogTitle>Delete vessel</DialogTitle>
                     </DialogHeader>
                     <DialogDescription>
-                        Are you sure you want to delete this vessel? This action cannot be undone.
+                        Delete vessel {row.original.vesselName} (voyage {row.original.voyageNumber})? This cannot be undone.
                     </DialogDescription>
                     <DialogFooter>
                         <DeleteConfirmButton
@@ -42,12 +42,13 @@ export default function VesselActionCell({ row }: { row: Pick<Row<Vessel>, "orig
                                 deleteVessel.mutate(row.original.id ?? "", {
                                     onSuccess: () => {
                                         setOpen(false)
+                                        onDeleted?.()
                                     }
                                 })
                             }}
                         />
                         <DialogClose asChild>
-                            <Button variant="secondary" disabled={deleteVessel.isPending}>Cancel</Button>
+                            <Button variant="outline" disabled={deleteVessel.isPending}>Cancel</Button>
                         </DialogClose>
                     </DialogFooter>
                 </DialogContent>

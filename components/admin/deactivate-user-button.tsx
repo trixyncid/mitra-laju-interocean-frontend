@@ -34,7 +34,7 @@ export function DeactivateUserButton({ user, isSelf }: { user: User; isSelf: boo
       <DialogTrigger asChild>
         <Button
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           disabled={isSelf}
           title={isSelf ? "You cannot turn off your own account" : `Stop ${user.name} from signing in`}
           aria-label={`Stop ${user.name} from signing in`}
@@ -63,7 +63,7 @@ export function DeactivateUserButton({ user, isSelf }: { user: User; isSelf: boo
             }}
           />
           <DialogClose asChild>
-            <Button variant="secondary" disabled={deleteUser.isPending}>
+            <Button variant="outline" disabled={deleteUser.isPending}>
               Cancel
             </Button>
           </DialogClose>

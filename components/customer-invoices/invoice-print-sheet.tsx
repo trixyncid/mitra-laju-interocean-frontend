@@ -1,4 +1,4 @@
-import { COMPANY_LETTERHEAD } from "@/lib/company-letterhead"
+import type { InvoiceCompany } from "@/lib/company-letterhead"
 import { invoiceTotals } from "@/components/customer-invoices/invoice-format"
 import { vesselLabel } from "@/lib/shipment-reference"
 import type { CustomerInvoice, CustomerInvoiceSelling } from "@/lib/types/customer-invoice"
@@ -16,29 +16,21 @@ export type InvoiceBillTo = {
   addressLines?: string[]
 }
 
-function Letterhead() {
-  const company = COMPANY_LETTERHEAD
+function Letterhead({ company }: { company: InvoiceCompany }) {
+  const contact = [company.phone, company.email, company.website].filter(Boolean).join(" · ")
   return (
     <header className="flex items-start gap-5 border-b-2 border-neutral-900 pb-4">
-      {company.logoSrc ? (
-        // eslint-disable-next-line @next/next/no-img-element -- printed as-is; no need for next/image here
-        <img src={company.logoSrc} alt={`${company.name} logo`} className="h-[22mm] w-auto object-contain" />
-      ) : (
-        <div className="flex h-[22mm] w-[22mm] shrink-0 items-center justify-center rounded border-2 border-dashed border-neutral-400 text-center text-[9pt] font-semibold leading-tight text-neutral-500">
-          MLI
-          <br />
-          logo
-        </div>
-      )}
+      {/* eslint-disable-next-line @next/next/no-img-element -- printed as-is; a signed link, not a static asset */}
+      <img src={company.logoSrc} alt={`${company.name} logo`} className="h-[22mm] max-w-[45mm] w-auto object-contain" />
       <div className="min-w-0 flex-1">
         <p className="text-[16pt] font-bold tracking-tight">{company.name}</p>
-        <p className="text-[9pt] font-medium uppercase tracking-[0.12em] text-neutral-600">{company.tagline}</p>
+        {company.tagline ? (
+          <p className="text-[9pt] font-medium uppercase tracking-[0.12em] text-neutral-600">{company.tagline}</p>
+        ) : null}
         <div className="mt-1.5 text-[8.5pt] leading-snug text-neutral-700">
-          {company.addressLines.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-          <p>{company.contactLine}</p>
-          <p>NPWP {company.npwp}</p>
+          {company.address ? <p className="whitespace-pre-line">{company.address}</p> : null}
+          {contact ? <p>{contact}</p> : null}
+          {company.npwp ? <p>NPWP {company.npwp}</p> : null}
         </div>
       </div>
     </header>
@@ -55,17 +47,19 @@ export function InvoicePrintSheet({
   lines,
   billTo,
   letterhead,
+  company,
 }: {
   invoice: CustomerInvoice
   lines: CustomerInvoiceSelling[]
   billTo: InvoiceBillTo
   /** False for paper with a pre-printed letterhead: the space stays blank. */
   letterhead: boolean
+  /** Our details: the copy kept on the invoice, or the current ones (see invoiceCompany). */
+  company: InvoiceCompany
 }) {
   const totals = invoiceTotals(lines)
   const op = invoice.sales.shipment?.shipmentOperational
   const vessel = vesselLabel(op?.vessel)
-  const company = COMPANY_LETTERHEAD
 
   const references = [
     ["Invoice no.", invoice.customerInvoiceNumber],
@@ -83,7 +77,7 @@ export function InvoicePrintSheet({
 
   return (
     <article className="invoice-sheet mx-auto flex min-h-[297mm] w-[210mm] flex-col bg-white p-[14mm] text-[10pt] text-neutral-900 shadow-[0_8px_40px_rgba(15,23,42,0.18)] print:min-h-0 print:w-auto print:p-0 print:shadow-none">
-      {letterhead ? <Letterhead /> : <div aria-hidden className="h-[34mm] shrink-0" />}
+      {letterhead ? <Letterhead company={company} /> : <div aria-hidden className="h-[34mm] shrink-0" />}
 
       <div className="mt-6 flex items-start justify-between gap-6">
         <div className="min-w-0">
@@ -155,7 +149,7 @@ export function InvoicePrintSheet({
           {[
             ["Subtotal", amount(totals.subtotal)],
             ["VAT", amount(totals.vat)],
-            ...(totals.pph23 ? [["PPh 23 withheld", `(${amount(totals.pph23)})`]] : []),
+            ...(totals.pph23 ? [["PPh 23", `(${amount(totals.pph23)})`]] : []),
           ].map(([label, value]) => (
             <div key={label} className="flex justify-between gap-4 py-1">
               <dt className="text-neutral-600">{label}</dt>
@@ -163,31 +157,50 @@ export function InvoicePrintSheet({
             </div>
           ))}
           <div className="mt-1 flex justify-between gap-4 border-y-2 border-neutral-900 py-2 text-[11pt] font-bold">
-            <dt>Total due</dt>
+            <dt>Amount due</dt>
             <dd className="tabular-nums">IDR {amount(totals.due)}</dd>
           </div>
         </dl>
       </div>
 
-      {invoice.remarks ? (
-        <div className="mt-5 break-inside-avoid text-[9pt]">
-          <p className="font-semibold">Remarks</p>
-          <p className="whitespace-pre-line text-neutral-700">{invoice.remarks}</p>
+      {invoice.remarks || company.invoiceNote ? (
+        <div className="mt-5 break-inside-avoid space-y-3 text-[9pt]">
+          {invoice.remarks ? (
+            <div>
+              <p className="font-semibold">Remarks</p>
+              <p className="whitespace-pre-line text-neutral-700">{invoice.remarks}</p>
+            </div>
+          ) : null}
+          {company.invoiceNote ? <p className="whitespace-pre-line text-neutral-700">{company.invoiceNote}</p> : null}
         </div>
       ) : null}
 
       <div className="mt-auto flex break-inside-avoid items-end justify-between gap-8 pt-10 text-[9pt]">
-        <div>
-          <p className="font-semibold">Payment to</p>
-          <p className="text-neutral-700">{company.bank.name}</p>
-          <p className="text-neutral-700">a/n {company.bank.accountName}</p>
-          <p className="font-medium tabular-nums">{company.bank.accountNumber}</p>
+        <div className="min-w-0">
+          {company.bankAccounts.length ? (
+            <>
+              <p className="font-semibold">Payment to</p>
+              <div className="mt-0.5 space-y-2">
+                {company.bankAccounts.map((account) => (
+                  <div key={account.id}>
+                    <p className="text-neutral-700">
+                      {account.bankName}
+                      {account.branch ? ` · ${account.branch}` : ""}
+                      {company.bankAccounts.length > 1 || account.currency !== "IDR" ? ` (${account.currency})` : ""}
+                    </p>
+                    <p className="text-neutral-700">a/n {account.accountName}</p>
+                    <p className="font-medium tabular-nums">{account.accountNumber}</p>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : null}
         </div>
-        <div className="w-[60mm] text-center">
+        <div className="w-[60mm] shrink-0 text-center">
           <p className="text-neutral-600">{company.name}</p>
           <div className="mt-[22mm] border-t border-neutral-900 pt-1">
-            <p className="font-semibold">{company.signatory.name}</p>
-            <p className="text-neutral-600">{company.signatory.title}</p>
+            <p className="min-h-[1.3em] font-semibold">{company.signatoryName}</p>
+            {company.signatoryTitle ? <p className="text-neutral-600">{company.signatoryTitle}</p> : null}
           </div>
         </div>
       </div>

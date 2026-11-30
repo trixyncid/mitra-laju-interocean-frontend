@@ -1,9 +1,9 @@
 "use client"
 
-import Link from "next/link"
 import type { ColumnDef } from "@tanstack/react-table"
 import { IconArrowRight } from "@tabler/icons-react"
 
+import { RecordLink } from "@/components/record-link"
 import { ColumnFilterHeader } from "@/components/column-filter/column-filter"
 import { formatIdr } from "@/components/dashboard/overview-card"
 import { JOB_STATE_LABEL, salesPnl, type JobState } from "@/components/sales/sales-pnl"
@@ -34,12 +34,14 @@ export const columns: ColumnDef<Sales>[] = [
     id: "salesNumber",
     header: () => <ColumnFilterHeader sortKey="salesNumber" label="Sales #" />,
     cell: ({ row }) => (
-      <Link
+      <RecordLink
+        module="SALES"
         href={`/dashboard/sales/${row.original.id}`}
+        view={{ type: "sales", id: row.original.id }}
         className="font-mono text-[13px] font-semibold whitespace-nowrap text-foreground hover:underline"
       >
         {row.original.salesNumber}
-      </Link>
+      </RecordLink>
     ),
   },
   {
@@ -49,7 +51,14 @@ export const columns: ColumnDef<Sales>[] = [
       const customer = row.original.customer
       return customer ? (
         <div className="flex min-w-0 max-w-[14rem] flex-col">
-          <span className="truncate text-foreground">{customer.customerName}</span>
+          <RecordLink
+            module="CUSTOMER"
+            href={`/dashboard/customers/${customer.id}`}
+            view={{ type: "customer", id: customer.id, title: customer.customerName }}
+            className="truncate text-foreground hover:underline"
+          >
+            {customer.customerName}
+          </RecordLink>
           <span className="text-xs text-muted-foreground">{customer.customerCode}</span>
         </div>
       ) : (
@@ -74,7 +83,7 @@ export const columns: ColumnDef<Sales>[] = [
   },
   {
     id: "profit",
-    header: () => rightHeader("Profit · margin"),
+    header: () => rightHeader("Profit · margin %"),
     cell: ({ row }) => {
       const { margin, percent, state } = salesPnl(row.original)
       return (
@@ -124,9 +133,14 @@ export const columns: ColumnDef<Sales>[] = [
       const op = shipment.shipmentOperational
       return (
         <div className="flex min-w-0 max-w-[16rem] flex-col gap-0.5">
-          <span className="truncate text-foreground">
+          <RecordLink
+            module="SHIPMENT"
+            href={`/dashboard/shipments/${shipment.id}`}
+            view={{ type: "shipment", id: shipment.id, title: shipmentReference(shipment) }}
+            className="truncate text-foreground hover:underline"
+          >
             {op?.blNumber ? `BL ${op.blNumber}` : op?.bookingNumber ? `Booking ${op.bookingNumber}` : shipmentReference(shipment)}
-          </span>
+          </RecordLink>
           <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
             {op?.shipmentType ? <span className="font-medium">{op.shipmentType[0] + op.shipmentType.slice(1).toLowerCase()} ·</span> : null}
             {op?.portDeparture?.portName ?? "—"}

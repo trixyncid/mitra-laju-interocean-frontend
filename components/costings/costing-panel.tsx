@@ -1,5 +1,6 @@
 "use client"
 
+import { JobQuickAdd } from "@/components/sales/add-to-job"
 import { useState } from "react"
 import Link from "next/link"
 import {
@@ -7,7 +8,6 @@ import {
   IconBuildingStore,
   IconCalculator,
   IconFileInvoice,
-  IconLinkOff,
   IconPencil,
   IconPlus,
   IconReceipt,
@@ -17,6 +17,7 @@ import {
 } from "@tabler/icons-react"
 
 import { RecordLink } from "@/components/record-link"
+import { RemoveLineButton } from "@/components/sales/remove-line-button"
 import { CostingFormDialog } from "@/components/costings/costing-form-dialog"
 import {
   RECONCILIATION_LABEL,
@@ -46,7 +47,6 @@ import {
   useMatchCostingLines,
   useUnmatchCostingLine,
 } from "@/hooks/use-costings"
-import { usePermissions } from "@/hooks/use-permissions"
 import { costingLabel, type Costing } from "@/lib/types/costing"
 import {
   cn,
@@ -77,17 +77,17 @@ function MatchLinesDialog({ costing }: { costing: Costing }) {
       }}
     >
       <DialogTrigger asChild>
-        <Button size="sm">
+        <Button>
           <IconPlus className="size-4" />
-          Match vendor invoice lines
+          Add vendor invoice lines
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Match vendor invoice lines</DialogTitle>
+          <DialogTitle>Add vendor invoice lines</DialogTitle>
           <DialogDescription>
-            Pick the lines the vendor actually billed for “{costingLabel(costing)}”. Only lines not matched to another
-            costing are shown.
+            Pick the lines the vendor actually billed for “{costingLabel(costing)}”. Lines already on another cost
+            aren&apos;t shown.
           </DialogDescription>
         </DialogHeader>
         <label className="flex cursor-pointer items-center gap-2 text-sm">
@@ -110,7 +110,7 @@ function MatchLinesDialog({ costing }: { costing: Costing }) {
             disabled={selected.length === 0 || match.isPending}
             onClick={() => match.mutate(selected, { onSuccess: () => setOpen(false) })}
           >
-            {match.isPending ? "Matching…" : `Match ${selected.length || ""} line${selected.length === 1 ? "" : "s"}`}
+            {match.isPending ? "Adding…" : `Add ${selected.length || ""} line${selected.length === 1 ? "" : "s"}`}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -135,7 +135,7 @@ function DeleteCostingButton({ costing, onDeleted }: { costing: Costing; onDelet
           <DialogDescription>
             “{costingLabel(costing)}” will be removed.
             {matched > 0
-              ? ` Its ${matched} matched vendor invoice line${matched === 1 ? "" : "s"} will be released and can be matched again.`
+              ? ` Its ${matched} vendor invoice line${matched === 1 ? "" : "s"} will be freed and can be added to another cost.`
               : ""}
           </DialogDescription>
         </DialogHeader>
@@ -187,6 +187,7 @@ export function CostingPanel({
   className,
 }: {
   costingId: string
+  /** Set in quick look, which shows a close button. */
   onClose?: () => void
   onDeleted?: () => void
   showOpenFullPage?: boolean
@@ -194,7 +195,6 @@ export function CostingPanel({
 }) {
   const { data: costing, isLoading, error } = useCostingById(costingId)
   const unmatch = useUnmatchCostingLine(costingId)
-  const { canView } = usePermissions()
 
   if (isLoading) return <div className={className}><PanelSkeleton /></div>
   if (error || !costing) {
@@ -225,14 +225,15 @@ export function CostingPanel({
               </h2>
               <p className="flex items-center gap-1.5 truncate text-sm text-muted-foreground">
                 <IconBuildingStore className="size-4 shrink-0" />
-                {canView("VENDOR") ? (
-                  <Link href={`/dashboard/vendors/${costing.vendor.id}`} className="truncate hover:text-foreground hover:underline">
-                    {costing.vendor.vendorName}
-                    {costing.vendor.vendorCode ? ` (${costing.vendor.vendorCode})` : ""}
-                  </Link>
-                ) : (
-                  <span className="truncate">{costing.vendor.vendorName}</span>
-                )}
+                <RecordLink
+                  module="VENDOR"
+                  href={`/dashboard/vendors/${costing.vendor.id}`}
+                  view={{ type: "vendor", id: costing.vendor.id, title: costing.vendor.vendorName }}
+                  className="truncate hover:text-foreground hover:underline"
+                >
+                  {costing.vendor.vendorName}
+                  {costing.vendor.vendorCode ? ` (${costing.vendor.vendorCode})` : ""}
+                </RecordLink>
               </p>
             </div>
           </div>
@@ -265,25 +266,35 @@ export function CostingPanel({
           </span>
           {costing.selling?.isActive ? (
             <RecordLink module="SELLING"
-              href={`/dashboard/sellings?selling=${costing.selling.id}`}
-              title="The selling line this cost is recovered through"
+              href={`/dashboard/sellings/${costing.selling.id}`}
+              view={{ type: "selling", id: costing.selling.id, title: costing.selling.sellingDescription }}
+              title="The selling line this cost is charged on"
               className="inline-flex max-w-[16rem] items-center gap-1 truncate rounded-full bg-[var(--mli-success-container)] px-3 py-1 text-xs font-medium text-[var(--mli-on-success-container)] hover:underline"
             >
               <IconTag className="size-3.5 shrink-0" />
-              <span className="truncate">Sold as · {costing.selling.sellingDescription}</span>
+              <span className="truncate">Charged on · {costing.selling.sellingDescription}</span>
             </RecordLink>
           ) : null}
-          <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
-            {costing.sales
-              ? `${costing.sales.salesNumber}${costing.sales.customer ? ` · ${costing.sales.customer.customerName}` : ""}`
-              : "No sales job"}
-          </span>
+          {costing.sales ? (
+            <RecordLink
+              module="SALES"
+              href={`/dashboard/sales/${costing.sales.id}`}
+              view={{ type: "sales", id: costing.sales.id, title: costing.sales.salesNumber }}
+              title="Open the sales job"
+              className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground hover:underline"
+            >
+              {`${costing.sales.salesNumber}${costing.sales.customer ? ` · ${costing.sales.customer.customerName}` : ""}`}
+            </RecordLink>
+          ) : (
+            <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">No sales job</span>
+          )}
+          {costing.sales ? <JobQuickAdd job={costing.sales} /> : null}
           <CostingWriteGate>
             <CostingFormDialog
               mode="edit"
               costing={costing}
               trigger={
-                <Button variant="outline" size="sm">
+                <Button variant="outline">
                   <IconPencil className="size-4" />
                   Edit line
                 </Button>
@@ -312,12 +323,17 @@ export function CostingPanel({
             {Number(costing.pph23Percentage) ? ` · PPH 23 ${amount(costing.pph23Percentage)}%` : ""}
           </p>
           <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-border sm:grid-cols-4">
+            {/* Headline is before tax: that's what job profit uses. Net is what the vendor invoice will show. */}
+            <div className="bg-primary p-3.5 text-primary-foreground">
+              <p className="text-xs opacity-80">Cost (before tax)</p>
+              <p className="mt-1 text-[17px] font-semibold tabular-nums">{formatIdr(vendorInvoiceLineGross(costing))}</p>
+            </div>
             {[
-              { label: "Gross", value: vendorInvoiceLineGross(costing), sign: "" },
               { label: "VAT", value: vendorInvoiceLineVatAmount(costing), sign: "+ " },
               { label: "PPH 23", value: vendorInvoiceLinePph23Amount(costing), sign: "− " },
+              { label: "Net payable to vendor", value: expected, sign: "= " },
             ].map((item) => (
-              <div key={item.label} className="border-b border-r border-border p-3.5 sm:border-b-0">
+              <div key={item.label} className="border-b border-l border-border p-3.5 sm:border-b-0">
                 <p className="text-xs text-muted-foreground">{item.label}</p>
                 <p className="mt-1 text-[15px] font-medium tabular-nums text-foreground">
                   {item.sign}
@@ -325,23 +341,19 @@ export function CostingPanel({
                 </p>
               </div>
             ))}
-            <div className="bg-primary p-3.5 text-primary-foreground">
-              <p className="text-xs opacity-80">Expected net cost</p>
-              <p className="mt-1 text-[17px] font-semibold tabular-nums">{formatIdr(expected)}</p>
-            </div>
           </div>
         </section>
 
-        <section aria-label="Billed by vendor" className="rounded-xl border border-border p-4">
+        <section aria-label="Vendor invoice" className="rounded-xl border border-border p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 className="text-sm font-medium text-foreground">
-                {followsInvoice ? "Vendor invoice line" : "Billed by vendor"}
+                {followsInvoice ? "Vendor invoice line" : "Vendor invoice"}
               </h3>
               <p className="text-xs text-muted-foreground">
                 {followsInvoice
                   ? "This cost is taken from the line below; its amounts follow the line automatically."
-                  : "Vendor invoice lines matched against this cost"}
+                  : "What the vendor invoiced for this cost, compared on net amounts"}
               </p>
             </div>
             {followsInvoice ? null : (
@@ -353,15 +365,15 @@ export function CostingPanel({
 
           <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
             <div>
-              <p className="text-xs text-muted-foreground">Expected</p>
+              <p className="text-xs text-muted-foreground">Expected (net)</p>
               <p className="font-medium tabular-nums">{formatIdr(expected)}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Billed</p>
+              <p className="text-xs text-muted-foreground">Vendor invoiced (net)</p>
               <p className="font-medium tabular-nums">{formatIdr(billed)}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Variance</p>
+              <p className="text-xs text-muted-foreground">Difference</p>
               <p
                 className={cn(
                   "font-medium tabular-nums",
@@ -373,7 +385,7 @@ export function CostingPanel({
               </p>
             </div>
           </div>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${Math.round(progress)}% billed`}>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`Vendor invoiced ${Math.round(progress)}% of expected`}>
             <div
               className={cn(
                 "h-full rounded-full transition-[width]",
@@ -385,7 +397,7 @@ export function CostingPanel({
 
           {costing.vendorInvoiceBreakdowns.length === 0 ? (
             <p className="mt-4 rounded-lg bg-muted/70 px-3 py-4 text-center text-sm text-muted-foreground">
-              No vendor invoice lines matched yet. When the vendor&apos;s invoice arrives, match its lines here to compare.
+              No vendor invoice yet. When the vendor&apos;s invoice arrives, add its lines here to compare.
             </p>
           ) : (
             <ul className="mt-4 space-y-2">
@@ -398,7 +410,8 @@ export function CostingPanel({
                     <p className="truncate text-sm font-medium text-foreground">{line.productDescription}</p>
                     <p className="truncate text-xs text-muted-foreground">
                       <RecordLink module="VENDOR_INVOICE"
-                        href={`/dashboard/vendor-invoices?invoice=${line.vendorInvoice.id}`}
+                        href={`/dashboard/vendor-invoices/${line.vendorInvoice.id}`}
+                        view={{ type: "vendorInvoice", id: line.vendorInvoice.id }}
                         className="font-mono hover:text-foreground hover:underline"
                       >
                         {line.vendorInvoice.vendorInvoiceNumber}
@@ -411,16 +424,13 @@ export function CostingPanel({
                   <span className="shrink-0 text-sm font-medium tabular-nums">{formatIdr(vendorInvoiceInvoiceLineNet(line))}</span>
                   {followsInvoice ? null : (
                   <CostingWriteGate>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Unmatch ${line.productDescription}`}
-                      title="Unmatch"
-                      disabled={unmatch.isPending}
-                      onClick={() => unmatch.mutate(line.id)}
-                    >
-                      <IconLinkOff className="size-4" />
-                    </Button>
+                    <RemoveLineButton
+                      label={`Remove ${line.productDescription} from this cost`}
+                      title="Remove this vendor invoice line?"
+                      description={`“${line.productDescription}” will be taken off this cost. The vendor invoice is not changed and the line can be added to another cost.`}
+                      isPending={unmatch.isPending}
+                      onConfirm={(done) => unmatch.mutate(line.id, { onSuccess: done })}
+                    />
                   </CostingWriteGate>
                   )}
                 </li>

@@ -117,3 +117,9 @@ export const roleKeys = {
   modules: () => [...roleKeys.all, "modules"] as const,
   search: (term: string) => [...roleKeys.all, "search", term] as const,
 }
+
+export const companyKeys = {
+  all: ["company"] as const,
+  detail: () => [...companyKeys.all, "detail"] as const,
+  history: () => [...companyKeys.all, "history"] as const,
+}

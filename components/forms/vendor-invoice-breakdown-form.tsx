@@ -75,12 +75,12 @@ export default function VendorInvoiceBreakdownForm({
       <DialogTrigger asChild>
         {trigger ??
           (mode === "create" ? (
-            <Button size="sm">
+            <Button>
               <IconPlus className="size-4" />
-              Add line
+              Add charge
             </Button>
           ) : (
-            <Button variant="ghost" size="icon-sm">
+            <Button variant="ghost" size="icon" aria-label="Edit charge">
               <IconPencil className="size-4" />
             </Button>
           ))}
@@ -88,7 +88,7 @@ export default function VendorInvoiceBreakdownForm({
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {mode === "create" ? "Add breakdown" : "Edit breakdown"}
+            {mode === "create" ? "Add charge" : "Edit charge"}
           </DialogTitle>
           <DialogDescription>
             Describe the charge on this vendor invoice.

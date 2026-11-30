@@ -19,7 +19,7 @@ export function salesFilterParams(applied: AppliedTableFilters) {
   }
 }
 
-/** Column filters for the sales table, sharing state with the split view's pills. */
+/** Column filters for the sales table. */
 export function SalesFilterProvider({
   applied,
   onChange,

@@ -13,12 +13,3 @@ export const CUSTOMER_SORT_LABELS: Record<string, string> = {
   customerCode: "Customer code",
   modified: "Modified at",
 }
-
-/** The pills above the card view, which has no column headers. */
-export const CUSTOMER_FILTER_BAR = [
-  { field: "customer", sortKey: "customerName", label: "Customer" },
-  { field: "shipmentType", label: "Shipment type" },
-  { field: "status", label: "Status" },
-  { field: "modified", sortKey: "modified", label: "Modified at" },
-  { sortKey: "customerCode", label: "Code" },
-]

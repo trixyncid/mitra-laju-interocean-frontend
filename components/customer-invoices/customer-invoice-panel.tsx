@@ -1,5 +1,6 @@
 "use client"
 
+import { JobQuickAdd } from "@/components/sales/add-to-job"
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { IconArrowUpRight, IconBriefcase, IconFileInvoice, IconPencil, IconPrinter, IconReceiptRefund, IconUser, IconX } from "@tabler/icons-react"
@@ -41,7 +42,7 @@ export function CustomerInvoicePanel({
   className?: string
 }) {
   const { data: invoice, isLoading, error } = useCustomerInvoice(invoiceId)
-  const { can, canRead, canView } = usePermissions()
+  const { can } = usePermissions()
 
   if (isLoading) {
     return (
@@ -90,12 +91,17 @@ export function CustomerInvoicePanel({
               </div>
               <p className="flex items-center gap-1.5 truncate text-sm text-muted-foreground">
                 <IconUser className="size-4 shrink-0" />
-                {customer && canView("CUSTOMER") ? (
-                  <Link href={`/dashboard/customers/${customer.id}`} className="truncate hover:text-foreground hover:underline">
-                    {customer.customerName} ({customer.customerCode})
-                  </Link>
+                {customer ? (
+                  <RecordLink
+                    module="CUSTOMER"
+                    href={`/dashboard/customers/${customer.id}`}
+                    view={{ type: "customer", id: customer.id }}
+                    className="truncate hover:text-foreground hover:underline"
+                  >
+                    {`${customer.customerName} (${customer.customerCode})`}
+                  </RecordLink>
                 ) : (
-                  <span className="truncate">{customer ? `${customer.customerName} (${customer.customerCode})` : "No customer"}</span>
+                  <span className="truncate">No customer</span>
                 )}
               </p>
             </div>
@@ -132,7 +138,7 @@ export function CustomerInvoicePanel({
                 salesId={invoice.salesId}
                 invoice={invoice}
                 trigger={
-                  <Button variant="outline" size="sm">
+                  <Button variant="outline">
                     <IconPencil className="size-4" />
                     Edit
                   </Button>
@@ -140,8 +146,8 @@ export function CustomerInvoicePanel({
               />
             </>
           ) : null}
-          <Button asChild variant="outline" size="sm">
-            <Link href={`/dashboard/customer-invoices/${invoice.id}/print`} target="_blank" rel="noopener">
+          <Button asChild variant="outline">
+            <Link href={`/dashboard/customer-invoices/${invoice.id}/print`}>
               <IconPrinter className="size-4" />
               Print
             </Link>
@@ -177,44 +183,47 @@ export function CustomerInvoicePanel({
         </section>
 
         <section aria-label="Invoice details" className="rounded-xl bg-muted/70 p-4">
+          <JobQuickAdd job={invoice.sales} kinds={["sellings", "costings"]} className="mb-3" />
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
             <Detail label="Invoice date">{invoice.customerInvoiceDate ? localDate(invoice.customerInvoiceDate) : "—"}</Detail>
             <Detail label="Tax invoice">{invoice.taxInvoice ?? "—"}</Detail>
             <Detail label="Tax invoice date">{invoice.taxInvoiceDate ? localDate(invoice.taxInvoiceDate) : "—"}</Detail>
             <Detail label="Sales job">
-              {can("SALES", "view") ? (
-                <Link href={`/dashboard/sales?sales=${invoice.sales.id}`} className="font-mono hover:underline">
-                  {invoice.sales.salesNumber}
-                </Link>
-              ) : (
-                <span className="font-mono">{invoice.sales.salesNumber}</span>
-              )}
+              <RecordLink
+                module="SALES"
+                href={`/dashboard/sales/${invoice.sales.id}`}
+                view={{ type: "sales", id: invoice.sales.id }}
+                className="font-mono hover:underline"
+              >
+                {invoice.sales.salesNumber}
+              </RecordLink>
             </Detail>
             <Detail label="Shipment">
               {shipment ? (
-                canRead("shipments") ? (
-                  <Link href={`/dashboard/shipments?shipment=${shipment.id}`} className="hover:underline">
-                    {shipmentReference(shipment)}
-                  </Link>
-                ) : (
-                  shipmentReference(shipment)
-                )
+                <RecordLink
+                  module="SHIPMENT"
+                  href={`/dashboard/shipments/${shipment.id}`}
+                  view={{ type: "shipment", id: shipment.id }}
+                  className="hover:underline"
+                >
+                  {shipmentReference(shipment)}
+                </RecordLink>
               ) : (
                 "—"
               )}
             </Detail>
-            <Detail label="Payment date">{invoice.paymentDate ? localDate(invoice.paymentDate) : "—"}</Detail>
+            {paid ? <Detail label="Payment date">{invoice.paymentDate ? localDate(invoice.paymentDate) : "—"}</Detail> : null}
           </dl>
         </section>
 
-        <section aria-label="Billed sellings" className="rounded-xl border border-border p-4">
+        <section aria-label="Billed charges" className="rounded-xl border border-border p-4">
           <div className="flex items-center gap-2">
             <span className="flex size-8 items-center justify-center rounded-full bg-muted text-muted-foreground">
               <IconBriefcase className="size-4" />
             </span>
             <div>
               <h3 className="text-sm font-medium text-foreground">
-                Billed sellings <span className="text-muted-foreground tabular-nums">· {invoice.sellings.length}</span>
+                Billed charges <span className="text-muted-foreground tabular-nums">· {invoice.sellings.length}</span>
               </h3>
               <p className="text-xs text-muted-foreground">From sales job {invoice.sales.salesNumber}</p>
             </div>
@@ -229,7 +238,8 @@ export function CustomerInvoicePanel({
                 <li key={line.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
                   <div className="min-w-0 flex-1">
                     <RecordLink module="SELLING"
-                      href={`/dashboard/sellings?selling=${line.id}`}
+                      href={`/dashboard/sellings/${line.id}`}
+                      view={{ type: "selling", id: line.id }}
                       className="block truncate text-sm font-medium text-foreground hover:underline"
                     >
                       {line.sellingDescription}

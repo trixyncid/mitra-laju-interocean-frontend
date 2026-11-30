@@ -16,7 +16,7 @@ import { Loader2 } from "lucide-react"
 
 import { formatIdr } from "@/components/dashboard/overview-card"
 import { salesPnl } from "@/components/sales/sales-pnl"
-import type { SalesLineKind } from "@/components/sales/sales-line-picker"
+import type { SalesLineKind } from "@/services/sales.service"
 import { formatPercent, linkedCostingLabel } from "@/components/sellings/selling-margin"
 import { Button } from "@/components/ui/button"
 import {
@@ -313,7 +313,7 @@ export function AddLinesDialog({
               ? `Every ${copy.one} is already in a sales job.`
               : `These ${copy.many} are not in any sales job yet. Tick the ones that belong here.`}{" "}
             {kind === "sellings"
-              ? "Costs linked to a selling come along by themselves."
+              ? "Costs charged on a selling come along by themselves."
               : "The selling a cost is charged on comes along by itself."}
           </DialogDescription>
         </DialogHeader>
@@ -344,7 +344,7 @@ export function AddLinesDialog({
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder={copy.search}
                 autoFocus
-                className="h-10 w-full rounded-full border border-border bg-card pl-10 pr-9 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:border-input focus:border-input focus:ring-[3px] focus:ring-ring/10"
+                className="h-10 w-full rounded-full border border-border bg-card pl-10 pr-9 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:border-input focus:border-input focus:ring-[3px] focus:ring-ring/40"
               />
               {free.isFetching ? (
                 <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
@@ -372,8 +372,7 @@ export function AddLinesDialog({
                   )}
                   {free.hasNextPage ? (
                     <Button
-                      variant="ghost"
-                      size="sm"
+                      variant="outline"
                       className="w-full"
                       disabled={free.isFetchingNextPage}
                       onClick={free.fetchNextPage}

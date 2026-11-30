@@ -93,7 +93,7 @@ export function SourceLinePicker({
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Search description, invoice number, vendor or container…"
-          className="h-10 w-full rounded-full border border-border bg-card pl-10 pr-10 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:border-input focus:border-input focus:ring-[3px] focus:ring-ring/10"
+          className="h-10 w-full rounded-full border border-border bg-card pl-10 pr-10 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:border-input focus:border-input focus:ring-[3px] focus:ring-ring/40"
         />
         {isFetching ? (
           <Loader2 className="absolute right-4 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
@@ -104,7 +104,7 @@ export function SourceLinePicker({
           <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>
         ) : lines.length === 0 ? (
           <p className="rounded-xl bg-muted/70 px-3 py-6 text-center text-sm text-muted-foreground">
-            {search ? "No unmatched lines match your search." : "Every vendor invoice line is already matched to a costing."}
+            {search ? "No free lines match your search." : "Every vendor invoice line is already on a cost."}
           </p>
         ) : (
           lines.map((line) => (

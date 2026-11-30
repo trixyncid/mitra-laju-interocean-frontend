@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import { IconFileInvoice, IconLink, IconPencil, IconPlus } from "@tabler/icons-react"
+import { IconFileInvoice, IconPencil, IconPlus } from "@tabler/icons-react"
 
 import { SourceLinePicker, type SourceLine } from "@/components/costings/source-line-picker"
 import {
@@ -76,7 +76,7 @@ function currentSourceLine(costing?: Costing): SourceLine | null {
   return { ...line, vendorInvoice: { ...line.vendorInvoice, vendor: costing.vendor } }
 }
 
-function initialState(costing?: Costing, defaultSalesId?: string, defaultDescription = ""): FormState {
+function initialState(costing?: Costing, defaultSalesId?: string): FormState {
   return {
     source: costing?.costingSource ?? "VENDOR_INVOICE",
     choice: (() => {
@@ -84,7 +84,7 @@ function initialState(costing?: Costing, defaultSalesId?: string, defaultDescrip
       return line ? { kind: "existing" as const, line } : null
     })(),
     lineTab: "lookup",
-    costingDescription: costing?.costingDescription ?? defaultDescription,
+    costingDescription: costing?.costingDescription ?? "",
     vendorId: costing?.vendorId ?? "",
     salesId: costing?.salesId ?? defaultSalesId ?? NO_SALES,
     quantity: costing ? Number(costing.quantity) : 1,
@@ -172,15 +172,9 @@ export function CostingFormDialog({
   onSaved,
   defaultOpen = false,
   onOpenChange,
-  defaultDescription,
-  pendingSalesJob,
 }: {
   mode: "create" | "edit"
   costing?: Costing
-  /** Prefills the description, e.g. with what was searched for. */
-  defaultDescription?: string
-  /** The job isn't saved yet: show this instead of the sales job picker and leave it unset. */
-  pendingSalesJob?: string
   defaultSalesId?: string
   /** Shown for `defaultSalesId` when it isn't among the recent sales options. */
   defaultSalesLabel?: string
@@ -195,7 +189,7 @@ export function CostingFormDialog({
     setOpenState(next)
     onOpenChange?.(next)
   }
-  const [values, setValues] = useState<FormState>(() => initialState(costing, defaultSalesId, defaultDescription))
+  const [values, setValues] = useState<FormState>(() => initialState(costing, defaultSalesId))
   const [errors, setErrors] = useState<Errors>({})
   const [vendorSearch, setVendorSearch] = useState("")
   const [salesSearch, setSalesSearch] = useState("")
@@ -209,7 +203,7 @@ export function CostingFormDialog({
   const canAddLine = mode === "create" && can("VENDOR_INVOICE", "edit")
 
   const vendorsQuery = useVendorSearch(vendorSearch, open && manual, "true")
-  const salesQuery = useSalesOptions(salesSearch, open && !pendingSalesJob)
+  const salesQuery = useSalesOptions(salesSearch, open)
 
   const vendorItems = (() => {
     const items =
@@ -265,7 +259,7 @@ export function CostingFormDialog({
   }
 
   const reset = () => {
-    setValues(initialState(costing, defaultSalesId, defaultDescription))
+    setValues(initialState(costing, defaultSalesId))
     setErrors({})
   }
 
@@ -370,7 +364,7 @@ export function CostingFormDialog({
                   {(
                     [
                       ["lookup", "Find by invoice number"],
-                      ["browse", "Browse unmatched lines"],
+                      ["browse", "Browse free lines"],
                     ] as const
                   ).map(([tab, label]) => (
                     <button
@@ -455,15 +449,6 @@ export function CostingFormDialog({
               </p>
             </div>
           )}
-          {pendingSalesJob ? (
-            <div>
-              <p className="mb-1.5 text-sm font-medium text-foreground">Sales job</p>
-              <p className="flex h-10 items-center gap-2 rounded-full bg-muted px-5 text-sm text-foreground">
-                <IconLink className="size-4 shrink-0 text-muted-foreground" />
-                <span className="truncate">{pendingSalesJob}</span>
-              </p>
-            </div>
-          ) : (
           <SearchableCombobox
             label="Sales job"
             description="Optional — group this cost under a job."
@@ -476,7 +461,6 @@ export function CostingFormDialog({
             isLoading={salesQuery.isLoading}
             isSearching={salesQuery.isFetching}
           />
-          )}
 
           {manual ? (
             <>
@@ -547,14 +531,15 @@ export function CostingFormDialog({
           {switchingToManual ? (
             <p className="rounded-xl bg-[var(--mli-warning-container)] px-4 py-3 text-xs text-[var(--mli-on-warning-container)] sm:col-span-2">
               Switching to manual keeps the current amounts but stops following the vendor invoice line. The line stays
-              matched as what was billed.
+              on this cost as what the vendor invoiced.
             </p>
           ) : null}
 
           <dl className="grid grid-cols-2 gap-x-6 gap-y-1.5 rounded-xl bg-muted/70 p-4 text-sm sm:col-span-2 sm:grid-cols-4">
+            {/* Before tax is the headline because job profit uses it; net is what the vendor invoice shows. */}
             <div>
-              <dt className="text-xs text-muted-foreground">Gross</dt>
-              <dd className="font-medium tabular-nums">{formatIdr(vendorInvoiceLineGross(amounts))}</dd>
+              <dt className="text-xs text-muted-foreground">Cost (before tax)</dt>
+              <dd className="font-semibold tabular-nums text-foreground">{formatIdr(vendorInvoiceLineGross(amounts))}</dd>
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">VAT</dt>
@@ -565,8 +550,8 @@ export function CostingFormDialog({
               <dd className="font-medium tabular-nums">− {formatIdr(vendorInvoiceLinePph23Amount(amounts))}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Net cost</dt>
-              <dd className="font-semibold tabular-nums text-foreground">{formatIdr(vendorInvoiceInvoiceLineNet(amounts))}</dd>
+              <dt className="text-xs text-muted-foreground">Net payable to vendor</dt>
+              <dd className="font-medium tabular-nums">= {formatIdr(vendorInvoiceInvoiceLineNet(amounts))}</dd>
             </div>
           </dl>
 
@@ -575,7 +560,7 @@ export function CostingFormDialog({
               Cancel
             </Button>
             {mode === "create" ? (
-              <Button type="button" variant="secondary" disabled={pending} onClick={() => void submit(true)}>
+              <Button type="button" variant="outline" disabled={pending} onClick={() => void submit(true)}>
                 Save & add another
               </Button>
             ) : null}

@@ -186,7 +186,7 @@ export function EntityDataTable<TData, TValue>({
                   colSpan={columns.length}
                   className="h-24 text-center text-muted-foreground"
                 >
-                  No results.
+                  Nothing to show. If a search or filter is on, try clearing it.
                 </TableCell>
               </TableRow>
             )}

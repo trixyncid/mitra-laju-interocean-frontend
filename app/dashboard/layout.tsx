@@ -2,6 +2,7 @@
 
 import { SupportedByTrixync } from "@/components/brand/trixync-mark"
 import { AppTopNav } from "@/components/layout/app-top-nav"
+import { EntityHubProvider } from "@/components/entities/entity-hub"
 import { useRequireAuth } from "@/hooks/use-auth-redirect"
 import { DashboardRouteGuard } from "@/components/dashboard-route-guard";
 import DashboardPrepLoading from "@/components/loading/dashboard-prep-loading";
@@ -20,6 +21,7 @@ export default function DashboardLayout({
   if (!session) return null
 
   return (
+    <EntityHubProvider>
     <div className="relative isolate flex min-h-svh flex-col">
       <div className="mli-canvas print:hidden" aria-hidden />
       {/* `contents` keeps the nav sticky; printouts leave the app chrome out. */}
@@ -34,5 +36,6 @@ export default function DashboardLayout({
         <SupportedByTrixync className="-mr-2.5" />
       </footer>
     </div>
+    </EntityHubProvider>
   );
 }

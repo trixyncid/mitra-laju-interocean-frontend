@@ -1,8 +1,8 @@
 "use client"
 
-import Link from "next/link"
-import { Suspense, useMemo } from "react"
-import { IconLayoutColumns, IconListDetails, IconPlus, IconTable } from "@tabler/icons-react"
+import { Suspense, useEffect, useMemo } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { IconPlus } from "@tabler/icons-react"
 
 import { columns } from "./columns"
 import { DataTable } from "./data-table"
@@ -22,7 +22,6 @@ import {
   useVendorInvoiceBreakdowns,
   useVendorInvoices,
 } from "@/hooks/use-vendor-invoices"
-import { useLinkedView } from "@/hooks/use-linked-view"
 import { usePersistedChoice } from "@/hooks/use-persisted-choice"
 import { usePersistedTableState } from "@/hooks/use-persisted-table-state"
 import TableSkeleton from "@/components/loading/table-skeleton"
@@ -34,48 +33,36 @@ import {
 } from "@/components/layout/dashboard-page"
 import { PermissionGate } from "@/components/permission-gate"
 import { Button } from "@/components/ui/button"
-import { VendorInvoiceWorkspace } from "@/components/vendor-invoices/vendor-invoice-workspace"
-import { cn } from "@/lib/utils"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { glassTabsTrigger } from "@/lib/design"
+import { useEntityHub } from "@/components/entities/entity-hub"
+import { ListModeTabs, ListPivot, useListMode, type ListMode } from "@/components/pivot/list-pivot"
+import type { VendorInvoice } from "./columns"
+import type { VendorInvoiceBreakdownListItem } from "@/services/vendor-invoice.service"
+import {
+  VENDOR_CHARGE_PIVOT_FIELDS,
+  VENDOR_CHARGE_PIVOT_PRESETS,
+  VENDOR_INVOICE_PIVOT_FIELDS,
+  VENDOR_INVOICE_PIVOT_PRESETS,
+} from "./pivot-fields"
 
-type ViewMode = "split" | "invoices" | "lines"
-
-const VIEWS = [
-  { value: "split" as const, label: "Split view", short: "List", icon: IconLayoutColumns },
-  { value: "invoices" as const, label: "Invoices", short: "Invoices", icon: IconTable },
-  { value: "lines" as const, label: "All lines", short: "Lines", icon: IconListDetails },
-]
-
-function ViewToggle({ view, onChange }: { view: ViewMode; onChange: (view: ViewMode) => void }) {
-  return (
-    <div role="radiogroup" aria-label="View" className="flex h-10 items-center rounded-full bg-card p-1">
-      {VIEWS.map(({ value, label, short, icon: Icon }) => (
-        <button
-          key={value}
-          type="button"
-          role="radio"
-          aria-checked={view === value}
-          onClick={() => onChange(value)}
-          className={cn(
-            "flex h-full cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors",
-            view === value ? "brand-fill" : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          <Icon className="size-4" />
-          <span className="lg:hidden">{short}</span>
-          <span className="hidden lg:inline">{label}</span>
-        </button>
-      ))}
-    </div>
-  )
+/** Search + column filters only (the pivot loads every row, so paging and sort don't apply). */
+function pivotFilters(params: { search?: string; columns?: Record<string, string[]> }) {
+  const activeFilters = (params.search ? 1 : 0) + Object.keys(params.columns ?? {}).length
+  return { filters: { search: params.search, columns: params.columns }, activeFilters }
 }
+
+const invoiceLabel = (number: string, vendor?: string | null) => (vendor ? `${number} · ${vendor}` : number)
 
 function InvoicesTable({
   state,
+  mode,
 }: {
   state: ReturnType<typeof usePersistedTableState>
+  mode: ListMode
 }) {
+  const hub = useEntityHub()
   const { applied, page, pageSize, setApplied, setPage, setPageSize, isRestored } = state
-  // The table filters by its column menus only; the split view keeps its own toolbar filters.
   const params = useMemo(
     () => ({
       page,
@@ -88,8 +75,26 @@ function InvoicesTable({
     [page, pageSize, applied]
   )
   const facetParams = useMemo(() => ({ search: params.search, columns: params.columns }), [params.search, params.columns])
-  const { data, isLoading, error } = useVendorInvoices(params, isRestored)
+  const { data, isLoading, error } = useVendorInvoices(params, isRestored && mode === "table")
   const pagination = data?.pagination ?? { page, pageSize, total: 0, totalPages: 1 }
+
+  if (mode === "pivot") {
+    if (!isRestored) return <TableSkeleton />
+    const { filters, activeFilters } = pivotFilters(facetParams)
+    return (
+      <ListPivot<VendorInvoice>
+        noun="vendor invoices"
+        queryKey={[...vendorInvoiceKeys.lists(), "pivot", filters]}
+        fetchPage={(page, size) => vendorInvoiceService.getAll({ ...filters, page, pageSize: size })}
+        activeFilters={activeFilters}
+        fields={VENDOR_INVOICE_PIVOT_FIELDS}
+        storageKey="vendorInvoices.invoices"
+        presets={VENDOR_INVOICE_PIVOT_PRESETS}
+        getRowLabel={(r) => invoiceLabel(r.vendorInvoiceNumber, r.vendor?.vendorName)}
+        onOpenRecord={(r) => hub.openView("vendorInvoice", r.id, invoiceLabel(r.vendorInvoiceNumber, r.vendor?.vendorName))}
+      />
+    )
+  }
 
   if (error) return <ErrorPage message={error.message} />
 
@@ -121,7 +126,8 @@ function InvoicesTable({
   )
 }
 
-function LinesTable() {
+function LinesTable({ mode }: { mode: ListMode }) {
+  const hub = useEntityHub()
   const { applied, page, pageSize, setApplied, setPage, setPageSize, isRestored } =
     usePersistedTableState("vendorInvoices.breakdowns")
   const params = useMemo(
@@ -136,8 +142,30 @@ function LinesTable() {
     [page, pageSize, applied]
   )
   const facetParams = useMemo(() => ({ search: params.search, columns: params.columns }), [params.search, params.columns])
-  const { data, isLoading, error } = useVendorInvoiceBreakdowns(params, isRestored)
+  const { data, isLoading, error } = useVendorInvoiceBreakdowns(params, isRestored && mode === "table")
   const pagination = data?.pagination ?? { page, pageSize, total: 0, totalPages: 1 }
+
+  if (mode === "pivot") {
+    if (!isRestored) return <TableSkeleton />
+    const { filters, activeFilters } = pivotFilters(facetParams)
+    const label = (r: VendorInvoiceBreakdownListItem) => `${r.productDescription} · ${r.vendorInvoice.vendorInvoiceNumber}`
+    return (
+      <ListPivot<VendorInvoiceBreakdownListItem>
+        noun="vendor charges"
+        queryKey={[...vendorInvoiceKeys.breakdownLists(), "pivot", filters]}
+        fetchPage={(page, size) => vendorInvoiceService.getBreakdowns({ ...filters, page, pageSize: size })}
+        activeFilters={activeFilters}
+        fields={VENDOR_CHARGE_PIVOT_FIELDS}
+        storageKey="vendorInvoices.breakdowns"
+        presets={VENDOR_CHARGE_PIVOT_PRESETS}
+        getRowLabel={label}
+        // A charge has no view of its own: open the invoice it belongs to.
+        onOpenRecord={(r) =>
+          hub.openView("vendorInvoice", r.vendorInvoiceId, invoiceLabel(r.vendorInvoice.vendorInvoiceNumber, r.vendorInvoice.vendor?.vendorName))
+        }
+      />
+    )
+  }
 
   if (error) return <ErrorPage message={error.message} />
 
@@ -169,14 +197,24 @@ function LinesTable() {
   )
 }
 
+type ViewMode = "invoices" | "lines"
+
 function VendorInvoicesContent() {
+  const router = useRouter()
+  // Old split-view links (`?invoice=<id>`) now open the invoice's own page.
+  const linkedInvoice = useSearchParams().get("invoice")
+  useEffect(() => {
+    if (linkedInvoice) router.replace(`/dashboard/vendor-invoices/${linkedInvoice}`)
+  }, [linkedInvoice, router])
+
   const invoiceState = usePersistedTableState("vendorInvoices.invoices")
-  const [savedView, saveView] = usePersistedChoice<ViewMode>(
+  const [mode, setMode] = useListMode()
+  const hub = useEntityHub()
+  const [view, setView] = usePersistedChoice<ViewMode>(
     "mli:vendor-invoices:view",
-    ["split", "invoices", "lines"],
+    ["invoices", "lines"],
     "invoices"
   )
-  const [view, setView] = useLinkedView(savedView, saveView, "invoice", "split")
 
   return (
     <DashboardPage>
@@ -186,35 +224,32 @@ function VendorInvoicesContent() {
         description="Each invoice from a vendor, broken down into the charges it contains."
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <ViewToggle view={view} onChange={setView} />
             <VendorInvoiceExportActions />
             <PermissionGate resource="vendor-invoices" action="create" fallback={null}>
-              <Button asChild>
-                <Link href="/dashboard/vendor-invoices/new">
-                  <IconPlus className="size-4" />
-                  New vendor invoice
-                </Link>
+              <Button onClick={() => hub.create("vendorInvoice")}>
+                <IconPlus className="size-4" />
+                New vendor invoice
               </Button>
             </PermissionGate>
           </div>
         }
       />
 
-      {view === "split" ? (
-        invoiceState.isRestored ? (
-          <VendorInvoiceWorkspace
-            applied={invoiceState.applied}
-            onApply={invoiceState.setApplied}
-            enabled={invoiceState.isRestored}
-          />
-        ) : (
-          <TableSkeleton />
-        )
-      ) : (
-        <DashboardPageCard>
-          {view === "invoices" ? <InvoicesTable state={invoiceState} /> : <LinesTable />}
-        </DashboardPageCard>
-      )}
+      <ListModeTabs mode={mode} onChange={setMode} label="Vendor invoices view" />
+      <DashboardPageCard>
+        <Tabs value={view} onValueChange={(next) => setView(next as ViewMode)} className="gap-4">
+          <TabsList className="h-10 w-fit">
+            <TabsTrigger value="invoices" className={glassTabsTrigger}>Invoices</TabsTrigger>
+            <TabsTrigger value="lines" className={glassTabsTrigger}>All charges</TabsTrigger>
+          </TabsList>
+          <TabsContent value="invoices">
+            <InvoicesTable state={invoiceState} mode={mode} />
+          </TabsContent>
+          <TabsContent value="lines">
+            <LinesTable mode={mode} />
+          </TabsContent>
+        </Tabs>
+      </DashboardPageCard>
     </DashboardPage>
   )
 }

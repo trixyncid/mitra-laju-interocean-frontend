@@ -1,7 +1,7 @@
 "use client"
 
 import { Search, X } from "lucide-react"
-import { FormEvent, type ReactNode, useEffect, useState } from "react"
+import { FormEvent, type ReactNode, useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -69,7 +69,9 @@ export function DataTableToolbar<TData>({
     Boolean(applied.vendorId) ||
     Boolean(applied.date) ||
     Boolean(applied.paymentDate) ||
-    hasDateRange(applied.dateRange)
+    hasDateRange(applied.dateRange) ||
+    Object.values(applied.columns ?? {}).some((entries) => entries.length > 0) ||
+    Boolean(applied.sort)
 
   const hasFilterControls = Boolean(
     filters?.status ||
@@ -81,8 +83,20 @@ export function DataTableToolbar<TData>({
       extra
   )
 
+  // Search applies as you type (like the dropdown filters), after a short pause.
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(searchTimer.current), [])
+  const changeSearch = (value: string) => {
+    setDraftSearch(value)
+    clearTimeout(searchTimer.current)
+    searchTimer.current = setTimeout(() => {
+      if (value.trim() !== applied.search) onApply({ ...applied, search: value.trim() })
+    }, 350)
+  }
+
   const submitSearch = (event?: FormEvent) => {
     event?.preventDefault()
+    clearTimeout(searchTimer.current)
     onApply({
       ...applied,
       search: draftSearch.trim(),
@@ -90,6 +104,7 @@ export function DataTableToolbar<TData>({
   }
 
   const clearAll = () => {
+    clearTimeout(searchTimer.current)
     setDraftSearch("")
     onApply({
       search: "",
@@ -101,6 +116,8 @@ export function DataTableToolbar<TData>({
       date: undefined,
       paymentDate: undefined,
       dateRange: {},
+      columns: {},
+      sort: undefined,
     })
   }
 
@@ -132,14 +149,11 @@ export function DataTableToolbar<TData>({
             <Input
               placeholder={searchPlaceholder}
               value={draftSearch}
-              onChange={(e) => setDraftSearch(e.target.value)}
+              onChange={(e) => changeSearch(e.target.value)}
               className={cn(tableSearchInput, "max-w-none pl-11")}
               aria-label="Search"
             />
           </div>
-          <Button type="submit" className="shrink-0 cursor-pointer">
-            Search
-          </Button>
           {!hasFilterControls ? clearButton : null}
         </form>
       ) : null}

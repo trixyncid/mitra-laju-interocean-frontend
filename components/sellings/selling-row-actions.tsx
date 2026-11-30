@@ -1,42 +1,30 @@
 "use client"
 
 import { useState } from "react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { IconArrowUpRight, IconCopy, IconLayoutColumns, IconPencil, IconTrash } from "@tabler/icons-react"
+import { IconArrowUpRight, IconCopy, IconPencil, IconTrash } from "@tabler/icons-react"
 
 import { RowActions } from "@/components/row-actions/row-actions"
 import { SellingFormDialog } from "@/components/sellings/selling-form-dialog"
-import { SellingPanel } from "@/components/sellings/selling-panel"
 import { useDeleteSellingLine } from "@/hooks/use-selling-lines"
 import { usePermissions } from "@/hooks/use-permissions"
 import type { Selling } from "@/lib/types/selling"
 
 /** Quick look, open, edit, copy and delete for one selling row. */
 export function SellingRowActions({ selling }: { selling: Selling }) {
-  const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
   const { can } = usePermissions()
   const remove = useDeleteSellingLine()
   const [editing, setEditing] = useState(false)
   const name = selling.sellingDescription
   const invoice = selling.customerInvoice
 
-  const openInSplit = () => {
-    const params = new URLSearchParams(searchParams.toString())
-    params.set("selling", selling.id)
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false })
-  }
-
   return (
     <>
       <RowActions
         name={name}
-        quickLook={(close) => <SellingPanel sellingId={selling.id} onClose={close} onDeleted={close} className="h-full" />}
+        view={{ type: "selling", id: selling.id }}
         menu={[
           [
             { label: "Open full page", icon: <IconArrowUpRight />, href: `/dashboard/sellings/${selling.id}` },
-            { label: "Open in split view", icon: <IconLayoutColumns />, onSelect: openInSplit },
           ],
           [
             can("SELLING", "edit") && { label: "Edit line", icon: <IconPencil />, onSelect: () => setEditing(true) },

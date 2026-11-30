@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import { RecordLink } from "@/components/record-link"
 import { IconFileInvoice, IconPencil, IconPlus } from "@tabler/icons-react"
 
 import { formatIdr } from "@/components/dashboard/overview-card"
@@ -60,7 +60,7 @@ export function SalesInvoicesSection({ sales, embedded = false }: { sales: Sales
             mode="create"
             salesId={sales.id}
             trigger={
-              <Button size="sm" disabled={unbilled.length === 0} title={unbilled.length ? undefined : "Every selling is billed"}>
+              <Button disabled={unbilled.length === 0} title={unbilled.length ? undefined : "Every selling is billed"}>
                 <IconPlus className="size-4" />
                 New invoice
               </Button>
@@ -120,12 +120,14 @@ export function SalesInvoicesSection({ sales, embedded = false }: { sales: Sales
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Link
-                        href={`/dashboard/customer-invoices?invoice=${invoice.id}`}
+                      <RecordLink
+                        module="CUSTOMER_INVOICE"
+                        href={`/dashboard/customer-invoices/${invoice.id}`}
+                        view={{ type: "customerInvoice", id: invoice.id }}
                         className="truncate font-mono text-sm font-semibold text-foreground hover:underline"
                       >
                         {invoice.customerInvoiceNumber}
-                      </Link>
+                      </RecordLink>
                       <span className={cn("rounded-full px-2 py-px text-[11px] font-medium", INVOICE_STATUS_TONE[invoice.customerInvoiceStatus])}>
                         {INVOICE_STATUS_LABEL[invoice.customerInvoiceStatus]}
                       </span>
@@ -153,7 +155,7 @@ export function SalesInvoicesSection({ sales, embedded = false }: { sales: Sales
                           salesId={sales.id}
                           invoice={invoice}
                           trigger={
-                            <Button variant="ghost" size="icon-sm" aria-label={`Edit invoice ${invoice.customerInvoiceNumber}`} title="Edit invoice">
+                            <Button variant="ghost" size="icon" aria-label={`Edit invoice ${invoice.customerInvoiceNumber}`} title="Edit invoice">
                               <IconPencil className="size-4" />
                             </Button>
                           }

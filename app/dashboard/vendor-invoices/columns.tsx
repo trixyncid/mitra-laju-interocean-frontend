@@ -1,5 +1,6 @@
 "use client"
 
+import { formatIdr } from "@/components/dashboard/overview-card"
 import VendorInvoiceActionCell from "@/components/action-cell/vendor-invoice-action-cell"
 import {
   VendorInvoiceContainerMixBadges,
@@ -7,8 +8,7 @@ import {
 } from "@/components/ui/container-summary-tags"
 import { vendorInvoiceInvoiceTotals, localDate } from "@/lib/utils"
 import { ColumnDef } from "@tanstack/react-table"
-import { Info } from "lucide-react"
-import Link from "next/link"
+import { RecordLink } from "@/components/record-link"
 import { PaymentStatusChip, VendorInvoiceTypeChip } from "@/components/ui/status-chip"
 import { primaryText, secondaryText } from "@/lib/design"
 import { ColumnFilterHeader } from "@/components/column-filter/column-filter"
@@ -79,9 +79,6 @@ export type VendorInvoiceDetail = Omit<VendorInvoice, "vendorInvoiceBreakdowns">
   createdBy?: { name: string } | null
 }
 
-function formatIdr(value: number) {
-  return value.toLocaleString("id-ID", { style: "currency", currency: "IDR" })
-}
 
 export const columns: ColumnDef<VendorInvoice>[] = [
   {
@@ -89,24 +86,34 @@ export const columns: ColumnDef<VendorInvoice>[] = [
     accessorFn: (row) =>
       `${row.vendor?.vendorName ?? ""} ${row.vendorInvoiceNumber}`.trim(),
     header: () => <ColumnFilterHeader field="vendor" sortKey="vendor" label="Vendor / Invoice #" />,
-    cell: ({ row }) => (
-      <Link
-        href={`/dashboard/vendor-invoices/${row.original.id}`}
-        className="group block min-w-0"
-      >
-        <span
-          className={`${primaryText} flex min-w-0 items-center gap-x-1 group-hover:underline`}
-        >
-          <span className="truncate">
-            {row.original.vendor?.vendorName ?? "Unknown vendor"}
-          </span>
-          <Info className="size-3.5 shrink-0 text-muted-foreground" />
-        </span>
-        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-          {row.original.vendorInvoiceNumber}
-        </span>
-      </Link>
-    ),
+    cell: ({ row }) => {
+      const invoice = row.original
+      const vendorName = invoice.vendor?.vendorName
+      return (
+        <div className="flex min-w-0 max-w-[16rem] flex-col">
+          <RecordLink
+            module="VENDOR_INVOICE"
+            href={`/dashboard/vendor-invoices/${invoice.id}`}
+            view={{ type: "vendorInvoice", id: invoice.id, title: vendorName ? `${invoice.vendorInvoiceNumber} · ${vendorName}` : invoice.vendorInvoiceNumber }}
+            className={`${primaryText} truncate font-mono hover:underline`}
+          >
+            {invoice.vendorInvoiceNumber}
+          </RecordLink>
+          {vendorName ? (
+            <RecordLink
+              module="VENDOR"
+              href={`/dashboard/vendors/${invoice.vendorId}`}
+              view={{ type: "vendor", id: invoice.vendorId, title: vendorName }}
+              className="mt-0.5 truncate text-xs text-muted-foreground hover:text-foreground hover:underline"
+            >
+              {vendorName}
+            </RecordLink>
+          ) : (
+            <span className="mt-0.5 text-xs text-muted-foreground">Unknown vendor</span>
+          )}
+        </div>
+      )
+    },
   },
   {
     id: "type",
@@ -146,7 +153,7 @@ export const columns: ColumnDef<VendorInvoice>[] = [
     id: "lines",
     accessorFn: (row) =>
       row._count?.vendorInvoiceBreakdowns ?? row.vendorInvoiceBreakdowns?.length ?? 0,
-    header: ({ column }) => sortHeader(column, "Lines"),
+    header: ({ column }) => sortHeader(column, "Charges"),
     ...numberSort,
     cell: ({ row }) => {
       const total =
@@ -160,7 +167,7 @@ export const columns: ColumnDef<VendorInvoice>[] = [
     id: "amount",
     accessorFn: (row) =>
       vendorInvoiceInvoiceTotals(row.vendorInvoiceBreakdowns ?? []).net,
-    header: ({ column }) => sortHeader(column, "Vendor payable"),
+    header: ({ column }) => sortHeader(column, "Amount payable"),
     ...numberSort,
     cell: ({ row }) => {
       const { net } = vendorInvoiceInvoiceTotals(

@@ -15,7 +15,6 @@ import { QuickAddCustomerDialog } from "@/components/forms/quick-add-customer-di
 import { QuickAddPortDialog } from "@/components/forms/quick-add-port-dialog"
 import { QuickAddShipperDialog } from "@/components/forms/quick-add-shipper-dialog"
 import { QuickAddVesselDialog } from "@/components/forms/quick-add-vessel-dialog"
-import { ShipmentStatusField } from "@/components/forms/shipment-status-field"
 import {
     ShipmentServicesField,
     toServiceLineDrafts,
@@ -65,7 +64,6 @@ import {
     shipmentTypeFieldSchema,
     vesselIdSchema,
 } from "@/lib/schemas/shipment-operational"
-import { type ShipmentStatus } from "@/lib/shipment-status"
 import { SHIPMENT_TYPE_OPTIONS } from "@/lib/shipment-types"
 import { zodOnChange } from "@/lib/zod-form"
 import { vesselLabel } from "@/lib/shipment-reference"
@@ -79,7 +77,6 @@ export default function ShipmentOperationalForm({
     id,
     shipmentId,
     mode,
-    status,
     isActive,
     shipmentType,
     portDepartureId,
@@ -100,7 +97,6 @@ export default function ShipmentOperationalForm({
     id: string | undefined
     shipmentId: string | undefined
     mode: "edit" | "create"
-    status?: ShipmentStatus
     isActive?: boolean
     shipmentType: string | undefined
     portDepartureId: string | undefined
@@ -143,7 +139,7 @@ export default function ShipmentOperationalForm({
         usePortSearch(portSearch, open)
     const { data: vesselsData, isLoading: vesselsLoading, isFetching: vesselsFetching, isError: vesselsError } =
         useVesselSearch(vesselSearch, open)
-    // Adding operational details is a create on the server; changing them is an edit.
+    // Adding route & booking details is a create on the server; changing them is an edit.
     const canEdit =
         mode === "create" ? can("SHIPMENT", "create") : canWriteShipmentType(shipmentType, "edit")
 
@@ -160,7 +156,6 @@ export default function ShipmentOperationalForm({
             shipmentId: shipmentId ?? "",
             customerCodeId: customerCodeId,
             customerShipperId: customerShipperId ?? "-",
-            status: status ?? "DRAFT",
             isActive: isActive ?? true,
             shipmentType: shipmentType ?? "",
             eta: eta ?? "",
@@ -220,7 +215,6 @@ export default function ShipmentOperationalForm({
                     shipment: {
                         customerCodeId: value.customerCodeId,
                         customerShipperId: value.customerShipperId,
-                        status: value.status,
                         isActive: value.isActive,
                     },
                     operationalId: id ?? "",
@@ -348,11 +342,11 @@ export default function ShipmentOperationalForm({
                     {mode === "edit" ? (
                         <Button variant="outline">
                             <IconPencil className="size-4" />
-                            Edit Shipment
+                            Edit shipment
                         </Button>
                     ) : (
                         <Button>
-                            <IconPlus /> Add Shipment Operational
+                            <IconPlus /> Add route & booking details
                         </Button>
                     )}
                 </DialogTrigger>
@@ -367,7 +361,7 @@ export default function ShipmentOperationalForm({
                 >
                     <DialogHeader className="shrink-0 border-b border-[rgba(var(--mli-tint-rgb),0.4)] px-6 py-5 pr-12">
                         <DialogTitle>
-                            {mode === "edit" ? "Edit Shipment" : "Add Shipment Operational"}
+                            {mode === "edit" ? "Edit shipment" : "Add route & booking details"}
                         </DialogTitle>
                     </DialogHeader>
                     <form
@@ -386,21 +380,9 @@ export default function ShipmentOperationalForm({
                                             Shipment details
                                         </h2>
                                         <p className="text-sm text-muted-foreground">
-                                            Update the booking party and lifecycle.
+                                            Update the customer and shipper. Change the status from the shipment header.
                                         </p>
                                     </div>
-
-                                    <form.Field name="status">
-                                        {(field) => (
-                                            <ShipmentStatusField
-                                                id={field.name}
-                                                value={field.state.value}
-                                                onValueChange={(value) =>
-                                                    field.handleChange(value)
-                                                }
-                                            />
-                                        )}
-                                    </form.Field>
 
                                     <form.Field
                                         name="customerCodeId"
@@ -565,7 +547,7 @@ export default function ShipmentOperationalForm({
                                 {mode === "edit" ? (
                                     <div>
                                         <h2 className="text-headline-md font-semibold">
-                                            Operational details
+                                            Route and booking
                                         </h2>
                                         <p className="text-sm text-muted-foreground">
                                             Update the route, vessel, and shipment type.
@@ -583,7 +565,7 @@ export default function ShipmentOperationalForm({
                                         {(field) => (
                                             <SearchableCombobox
                                                 id={field.name}
-                                                label="Shipment Type"
+                                                label="Shipment type"
                                                 value={field.state.value}
                                                 onValueChange={(nextValue) =>
                                                     field.handleChange(nextValue)
@@ -636,7 +618,7 @@ export default function ShipmentOperationalForm({
                                         {(field) => (
                                             <SearchableCombobox
                                                 id={field.name}
-                                                label="Port of Loading"
+                                                label="Port of loading"
                                                 value={field.state.value}
                                                 onValueChange={(nextValue) =>
                                                     field.handleChange(nextValue)
@@ -669,7 +651,7 @@ export default function ShipmentOperationalForm({
                                         {(field) => (
                                             <SearchableCombobox
                                                 id={field.name}
-                                                label="Port of Discharge"
+                                                label="Port of discharge"
                                                 value={field.state.value}
                                                 onValueChange={(nextValue) =>
                                                     field.handleChange(nextValue)
@@ -698,7 +680,7 @@ export default function ShipmentOperationalForm({
                                     <form.Field name="loadingInAt">
                                         {(field) => (
                                             <DatePicker
-                                                label="Loading In At"
+                                                label="Loading in at"
                                                 id={field.name}
                                                 value={field.state.value}
                                                 onValueChange={(nextValue) =>
@@ -713,7 +695,7 @@ export default function ShipmentOperationalForm({
                                     <form.Field name="loadingOutAt">
                                         {(field) => (
                                             <DatePicker
-                                                label="Loading Out At"
+                                                label="Loading out at"
                                                 id={field.name}
                                                 value={field.state.value}
                                                 onValueChange={(nextValue) =>
@@ -743,7 +725,7 @@ export default function ShipmentOperationalForm({
                                     <form.Field name="blNumber">
                                         {(field) => (
                                             <TextField
-                                                label="BL Number"
+                                                label="BL number"
                                                 id={field.name}
                                                 name={field.name}
                                                 value={field.state.value}
@@ -759,7 +741,7 @@ export default function ShipmentOperationalForm({
                                         {(field) => (
                                             <div className="sm:col-span-2">
                                                 <TextField
-                                                    label="Booking Number"
+                                                    label="Booking number"
                                                     id={field.name}
                                                     name={field.name}
                                                     value={field.state.value}
@@ -807,14 +789,17 @@ export default function ShipmentOperationalForm({
                         </div>
 
                         <DialogFooter className="shrink-0 border-t border-[rgba(var(--mli-tint-rgb),0.4)] px-6 py-4">
+                            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                                Cancel
+                            </Button>
                             <Button type="submit" disabled={isPending}>
                                 {mode === "edit"
                                     ? isPending
                                         ? "Updating..."
-                                        : "Save Changes"
+                                        : "Save changes"
                                     : isPending
                                       ? "Creating..."
-                                      : "Create"}
+                                      : "Add details"}
                             </Button>
                         </DialogFooter>
                     </form>

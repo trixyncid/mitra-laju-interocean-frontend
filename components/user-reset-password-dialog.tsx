@@ -65,7 +65,7 @@ export default function UserResetPasswordDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="outline" size={triggerLabel ? "default" : "icon"} title="Reset password">
+        <Button variant={triggerLabel ? "outline" : "ghost"} size={triggerLabel ? "default" : "icon"} title="Reset password">
           <IconKey />
           {triggerLabel}
         </Button>
@@ -97,7 +97,7 @@ export default function UserResetPasswordDialog({
                   value={temporaryPassword}
                   className="font-mono"
                 />
-                <Button type="button" variant="secondary" onClick={handleCopy}>
+                <Button type="button" variant="outline" onClick={handleCopy}>
                   {copied ? "Copied" : "Copy"}
                 </Button>
               </div>
@@ -121,7 +121,7 @@ export default function UserResetPasswordDialog({
                 {resetPassword.isPending ? "Generating..." : "Generate password"}
               </Button>
               <DialogClose asChild>
-                <Button variant="secondary">Cancel</Button>
+                <Button variant="outline">Cancel</Button>
               </DialogClose>
             </>
           )}

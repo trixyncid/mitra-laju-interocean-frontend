@@ -30,7 +30,7 @@ export function sellingMargin(
 }
 
 export const MARGIN_LABEL: Record<MarginState, string> = {
-  uncosted: "No costings linked",
+  uncosted: "No costs added",
   healthy: "Healthy margin",
   thin: "Thin margin",
   loss: "Selling at a loss",

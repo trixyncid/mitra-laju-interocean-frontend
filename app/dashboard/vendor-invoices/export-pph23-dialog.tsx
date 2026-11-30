@@ -17,14 +17,13 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 import { metadataIconWell } from "@/lib/design"
 import { ExportSheetList } from "./export-sheet-list"
 import { vendorInvoiceService } from "@/services/vendor-invoice.service"
 
-export function ExportPph23Dialog() {
-  const [open, setOpen] = useState(false)
+/** Opened from the "Export" menu on the vendor invoices page. */
+export function ExportPph23Dialog({ open, onOpenChange: setOpen }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [dateRange, setDateRange] = useState<TableDateRange>({})
   const [isExporting, setIsExporting] = useState(false)
 
@@ -66,12 +65,6 @@ export function ExportPph23Dialog() {
         }
       }}
     >
-      <DialogTrigger asChild>
-        <Button type="button" variant="outline" className="gap-2">
-          <IconFileSpreadsheet className="size-4" />
-          PPh 23 report
-        </Button>
-      </DialogTrigger>
       <DialogContent
         className="gap-0 overflow-hidden p-0 sm:max-w-3xl"
         showCloseButton={!isExporting}

@@ -9,7 +9,6 @@ import {
     IconCircleCheck,
     IconClock,
     IconFileCertificate,
-    IconPencil,
     IconReceipt,
     IconTruckDelivery,
 } from "@tabler/icons-react"
@@ -207,14 +206,6 @@ export default function VendorDetailPage({ params }: { params: Promise<{ vendorI
         .sort((a, b) => invoiceDate(b).localeCompare(invoiceDate(a)))
         .slice(0, 5)
 
-    const openEditor = () => {
-        setTab("details")
-        window.setTimeout(
-            () => document.getElementById("vendor-editor")?.scrollIntoView({ behavior: "smooth", block: "start" }),
-            50
-        )
-    }
-
     return (
         <DashboardPage atmosphere>
             <ProfileHero
@@ -236,26 +227,26 @@ export default function VendorDetailPage({ params }: { params: Promise<{ vendorI
                             {totalVendorContacts} contact{totalVendorContacts === 1 ? "" : "s"}
                         </HeroFact>
                         <HeroFact icon={IconFileCertificate}>
-                            {data.npwp ? `NPWP ${data.npwp}` : "No tax ID yet"}
+                            {data.npwp ? `Tax ID (NPWP) ${data.npwp}` : "No tax ID (NPWP) yet"}
                         </HeroFact>
                         <HeroFact icon={IconTruckDelivery}>
                             {data.services?.length
-                                ? data.services.map((service) => service.serviceName).join(", ")
+                                ? data.services.map((service, index) => (
+                                      <span key={service.id}>
+                                          {index ? ", " : ""}
+                                          <RecordLink
+                                              module="SERVICE"
+                                              href="/dashboard/services"
+                                              view={{ type: "service", id: service.id, title: service.serviceName }}
+                                              className="hover:underline"
+                                          >
+                                              {service.serviceName}
+                                          </RecordLink>
+                                      </span>
+                                  ))
                                 : "No services tagged"}
                         </HeroFact>
                     </>
-                }
-                actions={
-                    <MasterDataWriteGate module="VENDOR" action="edit">
-                        <button
-                            type="button"
-                            onClick={openEditor}
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#14456f] shadow-elev-1 transition-transform hover:-translate-y-0.5"
-                        >
-                            <IconPencil className="size-3.5" />
-                            Edit details
-                        </button>
-                    </MasterDataWriteGate>
                 }
                 aside={
                     VENDOR_INVOICE_MODULE_ENABLED ? (
@@ -317,7 +308,7 @@ export default function VendorDetailPage({ params }: { params: Promise<{ vendorI
                             Profile
                         </TabsTrigger>
                         <TabsTrigger value="offices-and-contacts" className={glassTabsTrigger}>
-                            Network
+                            Offices &amp; contacts
                             <span className={glassTabCount}>{vendorLocations.length}</span>
                         </TabsTrigger>
                         {VENDOR_INVOICE_MODULE_ENABLED ? (
@@ -338,7 +329,6 @@ export default function VendorDetailPage({ params }: { params: Promise<{ vendorI
                 <TabsContent value="details" className="mt-6">
                     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
                         <DashboardPageCard>
-                            <div id="vendor-editor" className="scroll-mt-24" />
                             <MasterDataWriteGate
                                 module="VENDOR"
                                 action="edit"
@@ -346,7 +336,7 @@ export default function VendorDetailPage({ params }: { params: Promise<{ vendorI
                                     <div className="space-y-2">
                                         <h2 className="text-headline-md font-semibold">Vendor details</h2>
                                         <p className="text-sm text-muted-foreground">
-                                            You can see this vendor, but you cannot change it.
+                                            You can view this vendor but not change it. Its details are shown above and on the right.
                                         </p>
                                     </div>
                                 }
@@ -386,7 +376,8 @@ export default function VendorDetailPage({ params }: { params: Promise<{ vendorI
                                                             <div className="min-w-0">
                                                                 <RecordLink
                                                                     module="VENDOR_INVOICE"
-                                                                    href={`/dashboard/vendor-invoices?invoice=${invoice.id}`}
+                                                                    href={`/dashboard/vendor-invoices/${invoice.id}`}
+                                                                    view={{ type: "vendorInvoice", id: invoice.id, title: invoice.vendorInvoiceNumber }}
                                                                     className="block truncate font-mono text-xs font-medium text-foreground hover:underline"
                                                                 >
                                                                     {invoice.vendorInvoiceNumber}

@@ -20,15 +20,6 @@ import { sameShipmentTypes } from "@/lib/shipment-types"
 import { zodOnChange } from "@/lib/zod-form"
 import { toast } from "sonner"
 
-export type VendorFormValues = {
-  vendorCode: string
-  vendorName: string
-  npwp: string
-  shipmentTypes: NonNullable<Vendor["shipmentTypes"]>
-  serviceIds: string[]
-  isActive: boolean
-}
-
 const serviceIdsOf = (vendor?: Vendor) => vendor?.services?.map((service) => service.id) ?? []
 
 function sameIds(a: string[], b: string[]) {
@@ -38,12 +29,9 @@ function sameIds(a: string[], b: string[]) {
 export default function VendorForm({
   mode,
   vendor,
-  onValuesChange,
 }: {
   mode: "edit" | "create"
   vendor?: Vendor
-  /** Called as the user types, e.g. to drive a live preview. */
-  onValuesChange?: (values: VendorFormValues) => void
 }) {
   const router = useRouter()
   const createVendor = useCreateVendor()
@@ -58,9 +46,6 @@ export default function VendorForm({
       shipmentTypes: vendor?.shipmentTypes ?? [],
       serviceIds: serviceIdsOf(vendor),
       isActive: vendor?.isActive ?? true,
-    },
-    listeners: {
-      onChange: ({ formApi }) => onValuesChange?.(formApi.state.values),
     },
     onSubmit: async ({ value }) => {
       if (mode === "create") {
@@ -149,7 +134,7 @@ export default function VendorForm({
         >
           {(field) => (
             <TextField
-              label="Vendor Code"
+              label="Vendor code"
               required
               id={field.name}
               name={field.name}
@@ -168,7 +153,7 @@ export default function VendorForm({
         >
           {(field) => (
             <TextField
-              label="Vendor Name"
+              label="Vendor name"
               required
               id={field.name}
               name={field.name}
@@ -210,7 +195,7 @@ export default function VendorForm({
         <form.Field name="npwp">
           {(field) => (
             <TextField
-              label="NPWP"
+              label="Tax ID (NPWP)"
               id={field.name}
               name={field.name}
               value={field.state.value}

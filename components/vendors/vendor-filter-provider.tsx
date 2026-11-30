@@ -12,17 +12,20 @@ import { vendorsService, type VendorListParams } from "@/services/vendors.servic
 type StatusFilter = NonNullable<VendorListParams["status"]>
 type ShipmentTypeFilter = NonNullable<VendorListParams["shipmentType"]>
 
-/** Search, the status / type pills and the column filters, as request params (no paging or sort). */
+/** Search, the column filters and the sort, as request params (no paging). */
 export function vendorFilterParams(applied: AppliedTableFilters) {
   return {
     search: applied.search || undefined,
-    status: (applied.status || "all") as StatusFilter,
-    shipmentType: (applied.shipmentType ?? "all") as ShipmentTypeFilter,
+    // Status and shipment type are column filters now; ignore old saved pill values.
+    status: "all" as StatusFilter,
+    shipmentType: "all" as ShipmentTypeFilter,
     columns: columnValues(applied.columns, VENDOR_FILTER_FIELDS),
+    sortBy: applied.sort?.by,
+    sortDir: applied.sort?.dir,
   }
 }
 
-/** Column filters for the vendor table and roster, sharing one saved state. */
+/** Column filters for the vendor table. */
 export function VendorFilterProvider({
   applied,
   onChange,
@@ -32,15 +35,10 @@ export function VendorFilterProvider({
   onChange: (next: { columns: Record<string, FilterEntry[]>; sort: ColumnSort | undefined }) => void
   children: ReactNode
 }) {
-  const facetParams = useMemo(
-    () => ({
-      search: applied.search || undefined,
-      status: (applied.status || "all") as StatusFilter,
-      shipmentType: (applied.shipmentType ?? "all") as ShipmentTypeFilter,
-      columns: columnValues(applied.columns, VENDOR_FILTER_FIELDS),
-    }),
-    [applied.search, applied.status, applied.shipmentType, applied.columns]
-  )
+  const facetParams = useMemo(() => {
+    const { search, status, shipmentType, columns } = vendorFilterParams(applied)
+    return { search, status, shipmentType, columns }
+  }, [applied])
   return (
     <ColumnFilterProvider
       columns={applied.columns}

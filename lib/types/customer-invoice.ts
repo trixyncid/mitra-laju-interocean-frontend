@@ -1,3 +1,4 @@
+import type { CompanySnapshot } from "@/lib/types/company"
 import type { SalesType } from "@/lib/types/sales"
 
 export type CustomerInvoiceType = "INVOICE" | "REIMBURSEMENT"
@@ -54,6 +55,8 @@ export type CustomerInvoice = InvoiceFields & {
     } | null
   }
   sellings: CustomerInvoiceSelling[]
+  /** Our company details as they were when the invoice was issued; null on older invoices. */
+  companySnapshot?: CompanySnapshot | null
   createdAt: string
   updatedAt: string
   updatedBy?: { id: string; name: string } | null

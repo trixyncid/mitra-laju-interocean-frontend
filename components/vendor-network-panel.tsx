@@ -174,7 +174,7 @@ function ContactRow({
 
       <div className="flex shrink-0 items-center gap-1.5">
         {whatsappUrl ? (
-          <Button variant="outline" size="icon-sm" asChild>
+          <Button variant="ghost" size="icon" asChild>
             <Link
               href={whatsappUrl}
               target="_blank"
@@ -258,7 +258,7 @@ function LocationCard({
               <>
             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon-sm" aria-label="Office actions">
+                <Button variant="ghost" size="icon" aria-label="Office actions">
                   <IconDotsVertical className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
@@ -377,7 +377,7 @@ export function VendorNetworkPanel({
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-1">
-          <h2 className="text-headline-md font-semibold tracking-tight">Office network</h2>
+          <h2 className="text-headline-md font-semibold tracking-tight">Offices &amp; contacts</h2>
           <p className="max-w-2xl text-sm text-muted-foreground">
             Each office of this vendor, with the people you can call there.
           </p>

@@ -18,7 +18,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 import { useVendorSearch } from "@/hooks/use-entity-searches"
 import { metadataIconWell } from "@/lib/design"
@@ -27,8 +26,8 @@ import { vendorInvoiceService } from "@/services/vendor-invoice.service"
 
 const ALL_VENDORS = "-"
 
-export function ExportPaidDialog() {
-  const [open, setOpen] = useState(false)
+/** Opened from the "Export" menu on the vendor invoices page. */
+export function ExportPaidDialog({ open, onOpenChange: setOpen }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [dateRange, setDateRange] = useState<TableDateRange>({})
   const [vendorId, setVendorId] = useState(ALL_VENDORS)
   const [vendorSearch, setVendorSearch] = useState("")
@@ -98,12 +97,6 @@ export function ExportPaidDialog() {
         }
       }}
     >
-      <DialogTrigger asChild>
-        <Button type="button" variant="outline" className="gap-2">
-          <IconFileSpreadsheet className="size-4" />
-          Paid invoice report
-        </Button>
-      </DialogTrigger>
       <DialogContent
         className="gap-0 overflow-hidden p-0 sm:max-w-3xl"
         showCloseButton={!isExporting}
