@@ -1,11 +1,11 @@
 "use client"
 
-import { useMemo } from "react"
+import { Suspense, useMemo } from "react"
 import Link from "next/link"
 import { IconPlus } from "@tabler/icons-react"
 
-import { DataTable } from "./data-table"
 import { columns } from "./columns"
+import { DataTable } from "./data-table"
 import { useVendors } from "@/hooks/use-vendors"
 import { usePersistedTableState } from "@/hooks/use-persisted-table-state"
 import TableSkeleton from "@/components/loading/table-skeleton"
@@ -16,9 +16,18 @@ import {
   DashboardPageCard,
   DashboardPageHeader,
 } from "@/components/layout/dashboard-page"
-import { PermissionGate } from "@/components/permission-gate"
+import { ActionGate } from "@/components/write-gates"
+import { ListModeTabs, ListPivot, useListMode } from "@/components/pivot/list-pivot"
+import { useEntityHub } from "@/components/entities/entity-hub"
+import { vendorKeys } from "@/lib/query-keys"
+import { vendorsService } from "@/services/vendors.service"
+import { VENDOR_PIVOT_FIELDS, VENDOR_PIVOT_PRESETS } from "./pivot-fields"
+import type { Vendor } from "./columns"
+import { VendorFilterProvider, vendorFilterParams } from "@/components/vendors/vendor-filter-provider"
 
-export default function VendorMasterDataPage() {
+function VendorsContent() {
+  const [mode, setMode] = useListMode()
+  const hub = useEntityHub()
   const {
     applied,
     page,
@@ -28,59 +37,84 @@ export default function VendorMasterDataPage() {
     setPageSize,
     isRestored,
   } = usePersistedTableState("vendors")
+
   const params = useMemo(
-    () => ({
-      page,
-      pageSize,
-      search: applied.search || undefined,
-      shipmentType: (applied.shipmentType ?? "all") as
-        | "all"
-        | "EXPORT"
-        | "IMPORT"
-        | "DOMESTIC",
-    }),
+    () => ({ page, pageSize, ...vendorFilterParams(applied) }),
     [page, pageSize, applied]
   )
-  const { data, isLoading, error } = useVendors(params, isRestored)
+  const { data, isLoading, error } = useVendors(params, isRestored && mode === "table")
+  // Pivot: every row matching the table's search and column filters (sort doesn't matter).
+  const pivotFilters = useMemo(() => {
+    const { search, status, shipmentType, columns } = vendorFilterParams(applied)
+    return { search, status, shipmentType, columns }
+  }, [applied])
+  const activeFilters = (applied.search ? 1 : 0) + Object.keys(pivotFilters.columns ?? {}).length
   const vendors = data?.items ?? []
   const pagination = data?.pagination ?? { page, pageSize, total: 0, totalPages: 1 }
 
-  if (error) return <ErrorPage message={error.message} />
+  if (error) return <ErrorPage />
 
   return (
     <DashboardPage atmosphere>
       <DashboardPageHeader
-        title="Vendor Management"
-        description="View and manage vendors based on vendor code, name, NPWP, and shipment type."
+        title="Vendors"
+        description="The shipping lines, truckers and agents you work with."
         action={
-          <PermissionGate resource="masterData" write>
+          <ActionGate module="VENDOR" action="create">
             <Button asChild>
               <Link href="/dashboard/vendors/new">
                 <IconPlus className="size-4" />
-                Add vendor
+                New vendor
               </Link>
             </Button>
-          </PermissionGate>
+          </ActionGate>
         }
       />
-      <DashboardPageCard>
-        {!isRestored || isLoading ? (
-          <TableSkeleton />
-        ) : (
-          <DataTable
-            columns={columns}
-            data={vendors}
-            page={pagination.page}
-            pageSize={pagination.pageSize}
-            totalPages={pagination.totalPages}
-            totalRows={pagination.total}
-            applied={applied}
-            onApply={setApplied}
-            onPageChange={setPage}
-            onPageSizeChange={setPageSize}
-          />
-        )}
-      </DashboardPageCard>
+
+      <ListModeTabs mode={mode} onChange={setMode} label="Vendors view" />
+      <VendorFilterProvider
+        applied={applied}
+        onChange={({ columns: nextColumns, sort }) => setApplied({ ...applied, columns: nextColumns, sort })}
+      >
+        <DashboardPageCard>
+          {mode === "pivot" && isRestored ? (
+            <ListPivot<Vendor>
+              noun="vendors"
+              queryKey={[...vendorKeys.lists(), "pivot", pivotFilters]}
+              fetchPage={(page, size) => vendorsService.getAll({ ...pivotFilters, page, pageSize: size })}
+              activeFilters={activeFilters}
+              fields={VENDOR_PIVOT_FIELDS}
+              storageKey="vendors"
+              presets={VENDOR_PIVOT_PRESETS}
+              getRowLabel={(row) => row.vendorName}
+              onOpenRecord={(row) => row.id && hub.openView("vendor", row.id, row.vendorName)}
+            />
+          ) : !isRestored || isLoading ? (
+            <TableSkeleton />
+          ) : (
+            <DataTable
+              columns={columns}
+              data={vendors}
+              page={pagination.page}
+              pageSize={pagination.pageSize}
+              totalPages={pagination.totalPages}
+              totalRows={pagination.total}
+              applied={applied}
+              onApply={setApplied}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          )}
+        </DashboardPageCard>
+      </VendorFilterProvider>
     </DashboardPage>
+  )
+}
+
+export default function VendorMasterDataPage() {
+  return (
+    <Suspense fallback={null}>
+      <VendorsContent />
+    </Suspense>
   )
 }

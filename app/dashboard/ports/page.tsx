@@ -1,19 +1,35 @@
 "use client"
 
 import { useMemo } from "react"
-import { columns } from "./columns";
-import { DataTable } from "./data-table";
-import PortForm from "@/components/forms/port-form";
-import { usePorts } from "@/hooks/use-ports";
-import { usePersistedTableState } from "@/hooks/use-persisted-table-state";
-import TableSkeleton from "@/components/loading/table-skeleton";
-import ErrorPage from "@/components/error-page";
+
+import { columns, type Port } from "./columns"
+import PortForm from "@/components/forms/port-form"
+import { usePorts } from "@/hooks/use-ports"
+import { usePersistedTableState } from "@/hooks/use-persisted-table-state"
+import TableSkeleton from "@/components/loading/table-skeleton"
+import ErrorPage from "@/components/error-page"
 import {
     DashboardPage,
     DashboardPageCard,
     DashboardPageHeader,
-} from "@/components/layout/dashboard-page";
-import { PermissionGate } from "@/components/permission-gate";
+} from "@/components/layout/dashboard-page"
+import { ActionGate } from "@/components/write-gates"
+import { ServerEntityDataTable } from "@/components/server-entity-data-table"
+import { ACTIVE_STATUS_OPTIONS, type TableFilterConfig } from "@/lib/data-table-filters"
+import { useEntityHub } from "@/components/entities/entity-hub"
+import { ListModeTabs, ListPivot, useListMode } from "@/components/pivot/list-pivot"
+import { portKeys } from "@/lib/query-keys"
+import { portsService } from "@/services/ports.service"
+import { PORT_PIVOT_FIELDS, PORT_PIVOT_PRESETS } from "./pivot-fields"
+
+const portFilters: TableFilterConfig<Port> = {
+    status: {
+        id: "isActive",
+        label: "Status",
+        options: ACTIVE_STATUS_OPTIONS,
+        getValue: (row) => row.isActive,
+    },
+}
 
 export default function PortMasterDataPage() {
     const {
@@ -25,16 +41,15 @@ export default function PortMasterDataPage() {
         setPageSize,
         isRestored,
     } = usePersistedTableState("ports")
-    const params = useMemo(
-        () => ({
-            page,
-            pageSize,
-            search: applied.search || undefined,
-            status: applied.status as "all" | "true" | "false",
-        }),
-        [page, pageSize, applied]
+    const [mode, setMode] = useListMode()
+    const hub = useEntityHub()
+    const filters = useMemo(
+        () => ({ search: applied.search || undefined, status: applied.status as "all" | "true" | "false" }),
+        [applied]
     )
-    const { data, isLoading, error } = usePorts(params, isRestored)
+    const params = useMemo(() => ({ page, pageSize, ...filters }), [page, pageSize, filters])
+    const activeFilters = (filters.search ? 1 : 0) + (filters.status !== "all" ? 1 : 0)
+    const { data, isLoading, error } = usePorts(params, isRestored && mode === "table")
     const ports = data?.items ?? []
     const pagination = data?.pagination ?? { page, pageSize, total: 0, totalPages: 1 }
 
@@ -43,19 +58,32 @@ export default function PortMasterDataPage() {
     return (
         <DashboardPage atmosphere>
             <DashboardPageHeader
-                title="Port Management"
-                description="View and manage global port destinations based on country and port name."
+                title="Ports"
+                description="Every port you ship from or to. Inactive ports stay on old shipments but cannot be chosen for new ones."
                 action={
-                    <PermissionGate resource="masterData" write>
+                    <ActionGate module="PORT" action="create">
                         <PortForm mode="create" portName={undefined} portCountry={undefined} isActive={true} id={undefined} />
-                    </PermissionGate>
+                    </ActionGate>
                 }
             />
+            <ListModeTabs mode={mode} onChange={setMode} label="Ports view" />
             <DashboardPageCard>
-                {!isRestored || isLoading ? (
+                {mode === "pivot" && isRestored ? (
+                    <ListPivot<Port>
+                        noun="ports"
+                        queryKey={[...portKeys.lists(), "pivot", filters]}
+                        fetchPage={(page, size) => portsService.getAll({ ...filters, page, pageSize: size })}
+                        activeFilters={activeFilters}
+                        fields={PORT_PIVOT_FIELDS}
+                        storageKey="ports"
+                        presets={PORT_PIVOT_PRESETS}
+                        getRowLabel={(row) => row.portName}
+                        onOpenRecord={(row) => row.id && hub.openView("port", row.id, row.portName)}
+                    />
+                ) : !isRestored || isLoading ? (
                     <TableSkeleton />
                 ) : (
-                    <DataTable
+                    <ServerEntityDataTable
                         columns={columns}
                         data={ports}
                         page={pagination.page}
@@ -66,6 +94,8 @@ export default function PortMasterDataPage() {
                         onApply={setApplied}
                         onPageChange={setPage}
                         onPageSizeChange={setPageSize}
+                        searchPlaceholder="Search by port name..."
+                        filters={portFilters}
                     />
                 )}
             </DashboardPageCard>

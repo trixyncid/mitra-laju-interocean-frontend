@@ -2,6 +2,9 @@ import { z } from "zod"
 
 import { parseLocaleNumber } from "@/lib/number-input"
 
+/** Matches the backend's lib/password-policy.ts. Sign-in is not affected. */
+export const MIN_PASSWORD_LENGTH = 12
+
 export const requiredString = (label: string) =>
   z.string().trim().min(1, `${label} is required`)
 
@@ -19,12 +22,12 @@ export const optionalEmailSchema = z.union([
 export const passwordSchema = z
   .string()
   .min(1, "Password is required")
-  .min(8, "Password must be at least 8 characters")
+  .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`)
 
 export const newPasswordSchema = z
   .string()
   .min(1, "New password is required")
-  .min(8, "Password must be at least 8 characters")
+  .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`)
 
 export const currentPasswordSchema = z.string().min(1, "Current password is required")
 

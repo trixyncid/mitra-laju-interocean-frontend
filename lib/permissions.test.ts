@@ -21,26 +21,26 @@ const adminRole: RoleDetails = {
 }
 
 const viewerPerms: MyPermissions["permissions"] = {
-  DASHBOARD: { canView: true, canCreate: false, canEdit: false, canDelete: false },
-  SHIPMENT: { canView: true, canCreate: false, canEdit: false, canDelete: false },
-  COSTING: { canView: true, canCreate: false, canEdit: false, canDelete: false },
-  SELLING: { canView: true, canCreate: false, canEdit: false, canDelete: false },
-  CUSTOMER: { canView: true, canCreate: false, canEdit: false, canDelete: false },
-  VENDOR: { canView: true, canCreate: false, canEdit: false, canDelete: false },
-  PORT: { canView: true, canCreate: false, canEdit: false, canDelete: false },
-  VESSEL: { canView: true, canCreate: false, canEdit: false, canDelete: false },
-  CONTAINER: { canView: true, canCreate: false, canEdit: false, canDelete: false },
+  DASHBOARD: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },
+  SHIPMENT: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },
+  VENDOR_INVOICE: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },
+  SELLING: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },
+  CUSTOMER: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },
+  VENDOR: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },
+  PORT: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },
+  VESSEL: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },
+  CONTAINER: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },
 }
 
 const domesticPerms: MyPermissions["permissions"] = {
-  DASHBOARD: { canView: true, canCreate: false, canEdit: false, canDelete: false },
-  SHIPMENT: { canView: true, canCreate: true, canEdit: true, canDelete: true },
-  COSTING: { canView: true, canCreate: true, canEdit: true, canDelete: true },
-  CUSTOMER: { canView: true, canCreate: false, canEdit: false, canDelete: false },
-  VENDOR: { canView: true, canCreate: false, canEdit: false, canDelete: false },
-  PORT: { canView: true, canCreate: false, canEdit: false, canDelete: false },
-  VESSEL: { canView: true, canCreate: false, canEdit: false, canDelete: false },
-  CONTAINER: { canView: true, canCreate: false, canEdit: false, canDelete: false },
+  DASHBOARD: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },
+  SHIPMENT: { canView: true, canCreate: true, canEdit: true, canDelete: true, canExport: false },
+  VENDOR_INVOICE: { canView: true, canCreate: true, canEdit: true, canDelete: true, canExport: false },
+  CUSTOMER: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },
+  VENDOR: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },
+  PORT: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },
+  VESSEL: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },
+  CONTAINER: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },
 }
 
 const domesticRole: RoleDetails = {
@@ -62,9 +62,17 @@ describe("dynamic permissions", () => {
   })
 
   test("viewer read-only", () => {
-    expect(canReadResource(viewerPerms, "costings", "viewer")).toBe(true)
-    expect(canWriteResource(viewerPerms, "costings", "viewer")).toBe(false)
+    expect(canReadResource(viewerPerms, "vendor-invoices", "viewer")).toBe(true)
+    expect(canWriteResource(viewerPerms, "vendor-invoices", "viewer")).toBe(false)
     expect(canWriteResource(viewerPerms, "shipments", "viewer")).toBe(false)
+  })
+
+  test("export needs the Export flag and view", () => {
+    const flags = { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: true }
+    expect(can({ SHIPMENT: flags }, "SHIPMENT", "export", "viewer")).toBe(true)
+    expect(can({ SHIPMENT: { ...flags, canExport: false } }, "SHIPMENT", "export", "viewer")).toBe(false)
+    expect(can({ SHIPMENT: { ...flags, canView: false } }, "SHIPMENT", "export", "viewer")).toBe(false)
+    expect(can({}, "SHIPMENT", "export", "admin")).toBe(true)
   })
 
   test("domestic admin shipment type", () => {
@@ -87,9 +95,21 @@ describe("dynamic permissions", () => {
     ).toBe(false)
   })
 
+  test("shipment checks name the action, so delete-only roles see no edit controls", () => {
+    const deleteOnly: MyPermissions["permissions"] = {
+      SHIPMENT: { canView: true, canCreate: false, canEdit: false, canDelete: true, canExport: false },
+    }
+    const anyType = { ...domesticRole, allowedShipmentTypes: [] }
+    expect(canWriteShipmentTypeWithPermissions(deleteOnly, anyType, "EXPORT", "custom")).toBe(false)
+    expect(canWriteShipmentTypeWithPermissions(deleteOnly, anyType, "EXPORT", "custom", "edit")).toBe(false)
+    expect(canWriteShipmentTypeWithPermissions(deleteOnly, anyType, "EXPORT", "custom", "delete")).toBe(true)
+    // The type limit still applies to deletes.
+    expect(canWriteShipmentTypeWithPermissions(deleteOnly, domesticRole, "EXPORT", "custom", "delete")).toBe(false)
+  })
+
   test("USER view is not manage access", () => {
     const userViewOnly: MyPermissions["permissions"] = {
-      USER: { canView: true, canCreate: false, canEdit: false, canDelete: false },
+      USER: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },
     }
     expect(can(userViewOnly, "USER", "view", "custom")).toBe(true)
     expect(can(userViewOnly, "USER", "create", "custom")).toBe(false)
@@ -104,7 +124,7 @@ describe("dynamic permissions", () => {
 
   test("ROLE view is not role management access", () => {
     const roleViewOnly: MyPermissions["permissions"] = {
-      ROLE: { canView: true, canCreate: false, canEdit: false, canDelete: false },
+      ROLE: { canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },
     }
     expect(can(roleViewOnly, "ROLE", "view", "custom")).toBe(true)
     expect(canManageRoles("custom")).toBe(false)
@@ -113,12 +133,12 @@ describe("dynamic permissions", () => {
     )
   })
 
-  test("financial modules blocked when flag is off", () => {
+  test("financial modules are open when the flags are on", () => {
     expect(
-      canAccessRouteWithPermissions(viewerPerms, "/dashboard/costings", "viewer")
-    ).toBe(false)
+      canAccessRouteWithPermissions(viewerPerms, "/dashboard/vendor-invoices", "viewer")
+    ).toBe(true)
     expect(
       canAccessRouteWithPermissions(viewerPerms, "/dashboard/sellings", "viewer")
-    ).toBe(false)
+    ).toBe(true)
   })
 })

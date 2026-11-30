@@ -24,19 +24,23 @@ import type { ContainerLookupKind } from "@/services/container-lookups.service"
 export default function ContainerLookupActionCell({
   kind,
   row,
+  onDeleted,
 }: {
   kind: ContainerLookupKind
-  row: Row<ContainerLookup>
+  row: Pick<Row<ContainerLookup>, "original">
+  onDeleted?: () => void
 }) {
-  const { canWrite } = usePermissions()
+  const { can } = usePermissions()
   const deleteLookup = useDeleteContainerLookup(kind)
   const [open, setOpen] = useState(false)
-  const entityLabel = kind === "size" ? "Size" : "Type"
 
-  if (!canWrite("masterData")) return null
+  const canEdit = can("CONTAINER", "edit")
+  const canDelete = can("CONTAINER", "delete")
+  if (!canEdit && !canDelete) return null
 
   return (
     <div className="flex items-center gap-x-2">
+      {canEdit ? (
       <ContainerLookupForm
         kind={kind}
         mode="edit"
@@ -44,6 +48,8 @@ export default function ContainerLookupActionCell({
         isActive={row.original.isActive}
         id={row.original.id}
       />
+      ) : null}
+      {canDelete ? (
       <Dialog
         open={open}
         onOpenChange={(next) => {
@@ -52,17 +58,16 @@ export default function ContainerLookupActionCell({
         }}
       >
         <DialogTrigger asChild>
-          <Button variant="ghost" size="icon">
+          <Button variant="ghost" size="icon" aria-label={`Delete container ${kind} ${row.original.name}`}>
             <IconTrash className="text-[var(--mli-on-error-container)] hover:bg-[var(--mli-error-container)]" />
           </Button>
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Container {entityLabel}</DialogTitle>
+            <DialogTitle>Delete container {kind}</DialogTitle>
           </DialogHeader>
           <DialogDescription>
-            Are you sure you want to delete this container {kind}? This action cannot be
-            undone.
+            Delete container {kind} {row.original.name}? This cannot be undone.
           </DialogDescription>
           <DialogFooter>
             <DeleteConfirmButton
@@ -71,18 +76,20 @@ export default function ContainerLookupActionCell({
                 deleteLookup.mutate(row.original.id ?? "", {
                   onSuccess: () => {
                     setOpen(false)
+                    onDeleted?.()
                   },
                 })
               }}
             />
             <DialogClose asChild>
-              <Button variant="secondary" disabled={deleteLookup.isPending}>
+              <Button variant="outline" disabled={deleteLookup.isPending}>
                 Cancel
               </Button>
             </DialogClose>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      ) : null}
     </div>
   )
 }

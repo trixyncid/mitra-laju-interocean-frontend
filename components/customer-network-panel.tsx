@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import Link from "next/link"
 import {
   IconArrowLeft,
@@ -29,6 +29,7 @@ import CustomerContactForm from "@/components/forms/customer-contact-form"
 import CustomerLocationForm from "@/components/forms/customer-location-form"
 import CustomerShipperForm from "@/components/forms/customer-shipper-form"
 import { MasterDataWriteGate } from "@/components/write-gates"
+import { usePermissions } from "@/hooks/use-permissions"
 import { glassInset, tableSearchInput } from "@/lib/design"
 import { cn, localDate, getInitialContactName } from "@/lib/utils"
 import { toWhatsAppUrl } from "@/lib/whatsapp"
@@ -133,7 +134,7 @@ function EmptyState({
         className
       )}
     >
-      <div className="flex size-12 items-center justify-center rounded-md bg-[rgba(214,227,255,0.45)] text-[var(--mli-primary-container)]">
+      <div className="flex size-12 items-center justify-center rounded-md bg-[rgba(var(--mli-tint-rgb),0.45)] text-[var(--mli-primary-container)]">
         <Icon className="size-6" />
       </div>
       <div className="space-y-1">
@@ -153,7 +154,7 @@ function openDialogAfterMenu(open: () => void) {
 
 function CountPill({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center rounded-md bg-[rgba(214,227,255,0.4)] px-2.5 py-1 text-xs font-medium text-[var(--mli-primary-container)]">
+    <span className="inline-flex items-center rounded-md bg-[rgba(var(--mli-tint-rgb),0.4)] px-2.5 py-1 text-xs font-medium text-[var(--mli-primary-container)]">
       {children}
     </span>
   )
@@ -170,13 +171,16 @@ function ContactRow({
   shipperId: string
   locationId: string
 }) {
+  const { can } = usePermissions()
+  const canEdit = can("CUSTOMER", "edit")
+  const canDelete = can("CUSTOMER", "delete")
   const whatsappUrl = toWhatsAppUrl(contact.phoneNumber)
 
   return (
-    <li className="flex flex-col gap-3 border-b border-[rgba(214,227,255,0.3)] py-3.5 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-center gap-3">
-        <Avatar>
-          <AvatarFallback className="bg-secondary text-secondary-foreground">
+    <li className="flex min-w-0 items-start justify-between gap-3 rounded-xl surface-inset p-3">
+      <div className="flex min-w-0 items-start gap-3">
+        <Avatar className="size-9">
+          <AvatarFallback className="bg-card text-xs font-semibold text-primary shadow-elev-1">
             {getInitialContactName(contact.contactName)}
           </AvatarFallback>
         </Avatar>
@@ -185,10 +189,10 @@ function ContactRow({
             <p className="text-sm font-semibold">{contact.contactName}</p>
             {!contact.isActive ? <StatusChip active={false} /> : null}
           </div>
-          <div className="flex flex-col gap-0.5 text-xs text-muted-foreground sm:flex-row sm:flex-wrap sm:gap-x-3">
-            <span className="inline-flex items-center gap-1.5">
+          <div className="flex min-w-0 flex-col gap-0.5 text-xs text-muted-foreground">
+            <span className="inline-flex min-w-0 items-center gap-1.5">
               <IconMail className="size-3.5 shrink-0" />
-              {contact.email === "" ? "No email" : contact.email}
+              <span className="truncate">{contact.email === "" ? "No email" : contact.email}</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
               <IconPhone className="size-3.5 shrink-0" />
@@ -198,9 +202,9 @@ function ContactRow({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
+      <div className="flex shrink-0 items-center gap-1.5">
         {whatsappUrl ? (
-          <Button variant="outline" size="icon-sm" asChild>
+          <Button variant="ghost" size="icon" asChild>
             <Link
               href={whatsappUrl}
               target="_blank"
@@ -211,8 +215,10 @@ function ContactRow({
             </Link>
           </Button>
         ) : null}
-        <MasterDataWriteGate>
+        {canEdit || canDelete ? (
           <CustomerContactForm
+            trigger={canEdit ? undefined : null}
+            hideDelete={!canDelete}
             mode="edit"
             id={contact.id}
             contactName={contact.contactName}
@@ -223,7 +229,7 @@ function ContactRow({
             isActive={contact.isActive}
             locationId={locationId}
           />
-        </MasterDataWriteGate>
+        ) : null}
       </div>
     </li>
   )
@@ -238,6 +244,10 @@ function LocationSection({
   customerId: string
   shipperId: string
 }) {
+  const { can } = usePermissions()
+  const canCreate = can("CUSTOMER", "create")
+  const canEdit = can("CUSTOMER", "edit")
+  const canDelete = can("CUSTOMER", "delete")
   const contacts = Array.isArray(location.customerContacts) ? location.customerContacts : []
   const secondaryAddress = formatAddress(location)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -245,58 +255,73 @@ function LocationSection({
   const [deleteOpen, setDeleteOpen] = useState(false)
 
   return (
-    <section className="space-y-4 border-t border-[rgba(214,227,255,0.35)] pt-6 first:border-t-0 first:pt-0">
+    <li className="relative">
+      {/* Branch from the trunk to this place. */}
+      <span aria-hidden className="absolute top-5 -left-3 h-px w-3 bg-border" />
+      <span
+        aria-hidden
+        className="absolute top-1.5 -left-10 flex size-7 items-center justify-center rounded-full bg-card text-primary shadow-elev-1 ring-2 ring-[var(--mli-export-container)]"
+      >
+        <IconMapPin className="size-3.5" />
+      </span>
+      <section className="space-y-4 rounded-2xl bg-card p-4 shadow-elev-1 sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-2">
-            <IconMapPin className="size-4 shrink-0 text-[var(--mli-primary-container)]" />
             <h4 className="text-base font-semibold tracking-tight">{location.addressLine1}</h4>
           </div>
           {secondaryAddress ? (
-            <p className="pl-6 text-sm text-muted-foreground">{secondaryAddress}</p>
+            <p className="text-sm text-muted-foreground">{secondaryAddress}</p>
           ) : null}
-          <p className="pl-6 text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Updated {localDate(location.updatedAt)} by {location.updatedBy?.name ?? "Unknown"}
           </p>
         </div>
 
-        <MasterDataWriteGate>
           <div className="flex shrink-0 items-center gap-2 self-end sm:self-start">
-            <CustomerContactForm
-              mode="create"
-              contactName={undefined}
-              customerId={customerId}
-              shipperId={shipperId}
-              phoneNumber={undefined}
-              email={undefined}
-              isActive={undefined}
-              locationId={location.id}
-            />
+            {canCreate ? (
+              <CustomerContactForm
+                mode="create"
+                contactName={undefined}
+                customerId={customerId}
+                shipperId={shipperId}
+                phoneNumber={undefined}
+                email={undefined}
+                isActive={undefined}
+                locationId={location.id}
+              />
+            ) : null}
+            {canEdit || canDelete ? (
+              <>
             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon-sm" aria-label="Location actions">
+                <Button variant="ghost" size="icon" aria-label="Location actions">
                   <IconDotsVertical className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onSelect={() => {
-                    setMenuOpen(false)
-                    openDialogAfterMenu(() => setEditOpen(true))
-                  }}
-                >
-                  Edit location
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onSelect={() => {
-                    setMenuOpen(false)
-                    openDialogAfterMenu(() => setDeleteOpen(true))
-                  }}
-                >
-                  Delete location
-                </DropdownMenuItem>
+                {canEdit ? (
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setMenuOpen(false)
+                      openDialogAfterMenu(() => setEditOpen(true))
+                    }}
+                  >
+                    Edit location
+                  </DropdownMenuItem>
+                ) : null}
+                {canEdit && canDelete ? <DropdownMenuSeparator /> : null}
+                {canDelete ? (
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => {
+                      setMenuOpen(false)
+                      openDialogAfterMenu(() => setDeleteOpen(true))
+                    }}
+                  >
+                    Delete location
+                  </DropdownMenuItem>
+                ) : null}
               </DropdownMenuContent>
             </DropdownMenu>
             <CustomerLocationForm
@@ -318,15 +343,16 @@ function LocationSection({
               deleteOpen={deleteOpen}
               onDeleteOpenChange={setDeleteOpen}
             />
+              </>
+            ) : null}
           </div>
-        </MasterDataWriteGate>
       </div>
 
       <div>
         <div className="mb-1 flex items-center gap-2">
           <IconUsers className="size-4 text-[var(--mli-primary-container)]" />
-          <p className="text-xs font-semibold tracking-[0.05em] text-muted-foreground uppercase">
-            Contacts · {contacts.length}
+          <p className="text-xs font-medium text-muted-foreground">
+            {contacts.length} contact{contacts.length === 1 ? "" : "s"} here
           </p>
         </div>
 
@@ -334,10 +360,10 @@ function LocationSection({
           <EmptyState
             icon={IconUsers}
             title="No contacts yet"
-            description="Add someone at this location so your team knows who to call."
-            className="rounded-md bg-[rgba(232,238,246,0.45)] py-10"
+            description="Add someone at this place so your team knows who to call."
+            className="rounded-xl surface-inset py-8"
             action={
-              <MasterDataWriteGate>
+              <MasterDataWriteGate module="CUSTOMER" action="create">
                 <CustomerContactForm
                   mode="create"
                   contactName={undefined}
@@ -352,7 +378,7 @@ function LocationSection({
             }
           />
         ) : (
-          <ul className="divide-y-0">
+          <ul className="mt-2 grid gap-2 xl:grid-cols-2">
             {contacts.map((contact) => (
               <ContactRow
                 key={contact.id}
@@ -365,7 +391,8 @@ function LocationSection({
           </ul>
         )}
       </div>
-    </section>
+      </section>
+    </li>
   )
 }
 
@@ -385,8 +412,8 @@ function ShipperRailItem({
       className={cn(
         "w-full rounded-md border px-3.5 py-3 text-left transition-[border-color,background-color,box-shadow] duration-200",
         selected
-          ? "border-[rgba(27,54,93,0.35)] bg-[var(--mli-primary-container)] text-primary-foreground shadow-[0_8px_24px_rgba(27,54,93,0.18)]"
-          : "border-transparent bg-transparent hover:border-[rgba(214,227,255,0.55)] hover:bg-[rgba(247,249,251,0.7)]"
+          ? "border-[rgba(var(--mli-ink-rgb),0.35)] bg-[var(--mli-primary-container)] text-primary-foreground shadow-[0_8px_24px_rgba(var(--mli-ink-rgb),0.18)]"
+          : "border-transparent bg-transparent hover:border-[rgba(var(--mli-tint-rgb),0.55)] hover:bg-[rgba(var(--mli-inset-rgb),0.7)]"
       )}
     >
       <div className="flex items-start justify-between gap-2">
@@ -432,6 +459,10 @@ function ShipperDetail({
   customerId: string
   onBack?: () => void
 }) {
+  const { can } = usePermissions()
+  const canCreate = can("CUSTOMER", "create")
+  const canEdit = can("CUSTOMER", "edit")
+  const canDelete = can("CUSTOMER", "delete")
   const locations = Array.isArray(shipper.customerLocations) ? shipper.customerLocations : []
   const [menuOpen, setMenuOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
@@ -447,13 +478,13 @@ function ShipperDetail({
           onClick={onBack}
         >
           <IconArrowLeft className="size-4" />
-          All shippers
+          Back to shippers
         </Button>
       ) : null}
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-md bg-[rgba(214,227,255,0.55)] text-[var(--mli-primary-container)]">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-full brand-fill text-primary-foreground">
             <IconShip className="size-5" />
           </div>
           <div className="min-w-0 space-y-2">
@@ -484,46 +515,53 @@ function ShipperDetail({
           </div>
         </div>
 
-        <MasterDataWriteGate>
           <div className="flex shrink-0 items-center gap-2">
-            <CustomerLocationForm
-              mode="create"
-              id={undefined}
-              customerId={customerId}
-              shipperId={shipper.id}
-              addressLine1={undefined}
-              addressLine2={undefined}
-              addressLine3={undefined}
-              city={undefined}
-              province={undefined}
-              country={undefined}
-              postalCode={undefined}
-            />
+            {canCreate ? (
+              <CustomerLocationForm
+                mode="create"
+                id={undefined}
+                customerId={customerId}
+                shipperId={shipper.id}
+                addressLine1={undefined}
+                addressLine2={undefined}
+                addressLine3={undefined}
+                city={undefined}
+                province={undefined}
+                country={undefined}
+                postalCode={undefined}
+              />
+            ) : null}
+            {canEdit || canDelete ? (
+              <>
             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon-sm" aria-label="Shipper actions">
+                <Button variant="ghost" size="icon" aria-label="Shipper actions">
                   <IconDotsVertical className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onSelect={() => {
-                    setMenuOpen(false)
-                    openDialogAfterMenu(() => setEditOpen(true))
-                  }}
-                >
-                  Edit shipper
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onSelect={() => {
-                    setMenuOpen(false)
-                    openDialogAfterMenu(() => setDeleteOpen(true))
-                  }}
-                >
-                  Delete shipper
-                </DropdownMenuItem>
+                {canEdit ? (
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setMenuOpen(false)
+                      openDialogAfterMenu(() => setEditOpen(true))
+                    }}
+                  >
+                    Edit shipper
+                  </DropdownMenuItem>
+                ) : null}
+                {canEdit && canDelete ? <DropdownMenuSeparator /> : null}
+                {canDelete ? (
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => {
+                      setMenuOpen(false)
+                      openDialogAfterMenu(() => setDeleteOpen(true))
+                    }}
+                  >
+                    Delete shipper
+                  </DropdownMenuItem>
+                ) : null}
               </DropdownMenuContent>
             </DropdownMenu>
             <CustomerShipperForm
@@ -541,18 +579,19 @@ function ShipperDetail({
               deleteOpen={deleteOpen}
               onDeleteOpenChange={setDeleteOpen}
             />
+              </>
+            ) : null}
           </div>
-        </MasterDataWriteGate>
       </div>
 
-      <div className="border-t border-[rgba(214,227,255,0.35)] pt-6">
+      <div>
         {locations.length === 0 ? (
           <EmptyState
             icon={IconMapPin}
             title="No locations"
-            description="Add an office or warehouse address for this shipper."
+            description="Add an office or warehouse for this shipper."
             action={
-              <MasterDataWriteGate>
+              <MasterDataWriteGate module="CUSTOMER" action="create">
                 <CustomerLocationForm
                   mode="create"
                   id={undefined}
@@ -570,7 +609,7 @@ function ShipperDetail({
             }
           />
         ) : (
-          <div className="space-y-8">
+          <ol className="relative space-y-4 pl-12 before:absolute before:-top-6 before:bottom-8 before:left-[1.375rem] before:w-px before:bg-border">
             {locations.map((location) => (
               <LocationSection
                 key={location.id}
@@ -579,7 +618,7 @@ function ShipperDetail({
                 shipperId={shipper.id}
               />
             ))}
-          </div>
+          </ol>
         )}
       </div>
     </div>
@@ -609,22 +648,11 @@ export function CustomerNetworkPanel({
     return shippers.filter((shipper) => shipperMatchesQuery(shipper, q))
   }, [shippers, shipperSearch])
 
-  useEffect(() => {
-    if (filteredShippers.length === 0) {
-      setSelectedShipperId(null)
-      return
-    }
-
-    setSelectedShipperId((current) => {
-      if (current && filteredShippers.some((shipper) => shipper.id === current)) {
-        return current
-      }
-      return filteredShippers[0].id
-    })
-  }, [filteredShippers])
-
+  // Keep the picked shipper while it matches the search; otherwise show the first match.
   const selectedShipper =
-    filteredShippers.find((shipper) => shipper.id === selectedShipperId) ?? null
+    filteredShippers.find((shipper) => shipper.id === selectedShipperId) ??
+    filteredShippers[0] ??
+    null
 
   const selectShipper = (shipperId: string) => {
     setSelectedShipperId(shipperId)
@@ -635,9 +663,9 @@ export function CustomerNetworkPanel({
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-1">
-          <h2 className="text-headline-md font-semibold tracking-tight">Shipper network</h2>
+          <h2 className="text-headline-md font-semibold tracking-tight">Shippers &amp; places</h2>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            Select a shipper to manage its locations and contacts.
+            Pick a shipper. You will see its places and the people at each place.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -661,7 +689,7 @@ export function CustomerNetworkPanel({
             description="Add a shipper to start organizing locations and contacts for this customer."
             className={cn(glassInset, "py-14")}
             action={
-              <MasterDataWriteGate>
+              <MasterDataWriteGate module="CUSTOMER" action="create">
                 <CustomerShipperForm
                   mode="create"
                   id={undefined}
@@ -688,7 +716,7 @@ export function CustomerNetworkPanel({
               <p className="text-xs font-semibold tracking-[0.05em] text-muted-foreground uppercase">
                 Shippers
               </p>
-              <MasterDataWriteGate>
+              <MasterDataWriteGate module="CUSTOMER" action="create">
                 <CustomerShipperForm
                   mode="create"
                   id={undefined}
@@ -724,7 +752,7 @@ export function CustomerNetworkPanel({
                   <ShipperRailItem
                     key={shipper.id}
                     shipper={shipper}
-                    selected={shipper.id === selectedShipperId}
+                    selected={shipper.id === selectedShipper?.id}
                     onSelect={() => selectShipper(shipper.id)}
                   />
                 ))}

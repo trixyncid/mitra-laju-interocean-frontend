@@ -1,82 +1,54 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
 import { Row } from "@tanstack/react-table"
-import { IconPencil, IconTrash } from "@tabler/icons-react"
+import { IconArrowUpRight, IconCopy, IconPencil, IconTrash } from "@tabler/icons-react"
 
 import type { Vendor } from "@/app/dashboard/vendors/columns"
+import { RowActions } from "@/components/row-actions/row-actions"
 import { Button } from "@/components/ui/button"
-import { DeleteConfirmButton } from "@/components/ui/delete-confirm-button"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 import { useDeleteVendor } from "@/hooks/use-vendors"
 import { usePermissions } from "@/hooks/use-permissions"
 
-export default function VendorActionCell({ row }: { row: Row<Vendor> }) {
-  const { canWrite } = usePermissions()
+export default function VendorActionCell({ row }: { row: Pick<Row<Vendor>, "original"> }) {
+  const { can } = usePermissions()
   const deleteVendor = useDeleteVendor()
-  const [open, setOpen] = useState(false)
 
-  if (!canWrite("masterData")) return null
-
-  const vendorId = row.original.id
+  const vendor = row.original
+  const id = vendor.id ?? ""
+  const href = `/dashboard/vendors/${id}`
 
   return (
-    <div className="flex items-center gap-x-2">
-      <Button variant="outline" size="icon" asChild>
-        <Link href={`/dashboard/vendors/${vendorId}`}>
-          <IconPencil />
-        </Link>
-      </Button>
-      <Dialog
-        open={open}
-        onOpenChange={(next) => {
-          if (deleteVendor.isPending) return
-          setOpen(next)
-        }}
-      >
-        <DialogTrigger asChild>
-          <Button variant="ghost" size="icon">
-            <IconTrash className="text-[var(--mli-on-error-container)] hover:bg-[var(--mli-error-container)]" />
+    <RowActions
+      name={vendor.vendorName}
+      view={{ type: "vendor", id }}
+      primary={
+        can("VENDOR", "edit") ? (
+          <Button variant="ghost" size="icon" asChild title="Edit" className="text-muted-foreground hover:text-foreground">
+            <Link href={href} aria-label={`Edit vendor ${vendor.vendorName}`}>
+              <IconPencil />
+            </Link>
           </Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete Vendor</DialogTitle>
-          </DialogHeader>
-          <DialogDescription>
-            Are you sure you want to delete this vendor? This action cannot be
-            undone.
-          </DialogDescription>
-          <DialogFooter>
-            <DeleteConfirmButton
-              isPending={deleteVendor.isPending}
-              onClick={() => {
-                deleteVendor.mutate(
-                  { id: vendorId ?? "" },
-                  {
-                    onSuccess: () => setOpen(false),
-                  }
-                )
-              }}
-            />
-            <DialogClose asChild>
-              <Button variant="secondary" disabled={deleteVendor.isPending}>
-                Cancel
-              </Button>
-            </DialogClose>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+        ) : null
+      }
+      menu={[
+        [
+          { label: "Open full page", icon: <IconArrowUpRight />, href },
+          { label: "Copy vendor code", icon: <IconCopy />, copy: vendor.vendorCode },
+        ],
+        [
+          can("VENDOR", "delete") && {
+            label: "Delete vendor",
+            icon: <IconTrash />,
+            tone: "danger",
+            confirm: {
+              title: "Delete vendor",
+              description: `Delete vendor ${vendor.vendorName}? This cannot be undone.`,
+              onConfirm: () => deleteVendor.mutateAsync({ id }),
+            },
+          },
+        ],
+      ]}
+    />
   )
 }

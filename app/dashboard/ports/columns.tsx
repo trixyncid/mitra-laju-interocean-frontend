@@ -1,17 +1,12 @@
 "use client"
 
-import PortActionCell from "@/components/action-cell/port-action-cell"
-import { localDate} from "@/lib/utils"
 import { ColumnDef } from "@tanstack/react-table"
+import PortActionCell from "@/components/action-cell/port-action-cell"
+import { RowActions } from "@/components/row-actions/row-actions"
 import { StatusChip } from "@/components/ui/status-chip"
 import { primaryText, secondaryText } from "@/lib/design"
-import {
-  actionColumn,
-  dateSort,
-  sortDescFirst,
-  sortHeader,
-  textSort,
-} from "@/lib/data-table"
+import { localDate } from "@/lib/utils"
+import { actionColumn, dateSort, sortDescFirst, sortHeader, textSort } from "@/lib/data-table"
 
 export type Port = {
     id?: string
@@ -25,28 +20,29 @@ export type Port = {
 export const columns: ColumnDef<Port>[] = [
     {
         accessorKey: "portName",
-        header: ({ column }) => sortHeader(column, "Port Name"),
+        header: ({ column }) => sortHeader(column, "Port"),
         ...textSort,
-        cell: ({ row }) => <span className={primaryText}>{ row.original.portName }</span>
+        cell: ({ row }) => <span className={primaryText}>{row.original.portName}</span>,
     },
     {
         accessorKey: "portCountry",
         header: ({ column }) => sortHeader(column, "Country"),
         ...textSort,
-        cell: ({ row }) => <span className={secondaryText}>{row.original.portCountry}</span>
+        cell: ({ row }) => <span className={secondaryText}>{row.original.portCountry || "—"}</span>,
     },
     {
         id: "updatedBy",
-        accessorFn: (row) => (row.updatedBy as { name?: string } | undefined)?.name ?? "",
-        header: ({ column }) => sortHeader(column, "Modified By"),
+        accessorFn: (row) => (row.updatedBy as { name?: string } | string | undefined) ?? "",
+        header: ({ column }) => sortHeader(column, "Modified by"),
         ...textSort,
-        cell: ({ row }) => (
-            <span className={secondaryText}>{(row.original.updatedBy as { name: string } | undefined)?.name}</span>
-        ),
+        cell: ({ row }) => {
+            const by = row.original.updatedBy as { name?: string } | string | undefined
+            return <span className={secondaryText}>{typeof by === "string" ? by : by?.name}</span>
+        },
     },
     {
         accessorKey: "updatedAt",
-        header: ({ column }) => sortHeader(column, "Modified At"),
+        header: ({ column }) => sortHeader(column, "Modified at"),
         ...dateSort,
         cell: ({ row }) => <span className={secondaryText}>{localDate(row.original.updatedAt as string)}</span>,
     },
@@ -54,11 +50,17 @@ export const columns: ColumnDef<Port>[] = [
         accessorKey: "isActive",
         header: ({ column }) => sortHeader(column, "Status"),
         ...sortDescFirst,
-        cell: ({ row }) => <StatusChip active={row.original.isActive} />
+        cell: ({ row }) => <StatusChip active={row.original.isActive} />,
     },
     {
         ...actionColumn,
         header: "Action",
-        cell: ({ row }) => <PortActionCell row={row} />
+        cell: ({ row }) => (
+            <RowActions
+                name={row.original.portName}
+                view={{ type: "port", id: row.original.id ?? "" }}
+                primary={<PortActionCell row={row} />}
+            />
+        ),
     },
 ]

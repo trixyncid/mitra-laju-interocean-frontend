@@ -11,15 +11,19 @@ import { authClient } from "@/lib/auth-client"
 import { resolveRoleHomePathAfterAuth } from "@/lib/role-home"
 import { loginEmailSchema, loginPasswordSchema } from "@/lib/schemas/login"
 import { zodOnChange } from "@/lib/zod-form"
-import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 
 const INVALID_CREDENTIALS_MESSAGE = "Invalid email or password"
 const DEACTIVATED_ACCOUNT_MESSAGE = "This account has been deactivated."
 
-function getAuthErrorMessage(message?: string | null) {
+const TOO_MANY_ATTEMPTS_MESSAGE = "Too many sign-in attempts. Wait a few minutes and try again."
+
+function getAuthErrorMessage(message?: string | null, status?: number) {
   if (message === DEACTIVATED_ACCOUNT_MESSAGE) {
     return DEACTIVATED_ACCOUNT_MESSAGE
+  }
+  if (status === 429) {
+    return TOO_MANY_ATTEMPTS_MESSAGE
   }
   return INVALID_CREDENTIALS_MESSAGE
 }
@@ -61,7 +65,7 @@ export function LoginForm({
         })
 
         if (error) {
-          const message = getAuthErrorMessage(error.message)
+          const message = getAuthErrorMessage(error.message, error.status)
           const isDeactivated = message === DEACTIVATED_ACCOUNT_MESSAGE
 
           if (!isDeactivated) {
@@ -73,7 +77,6 @@ export function LoginForm({
             message,
             field: isDeactivated ? "email" : "password",
           })
-          toast.error(message)
 
           requestAnimationFrame(() => {
             if (isDeactivated) {
@@ -85,7 +88,6 @@ export function LoginForm({
           return
         }
 
-        toast.success("Login successful")
         const { data: session } = await authClient.getSession()
         const homePath = await resolveRoleHomePathAfterAuth(session?.user)
         router.replace(homePath)
@@ -110,7 +112,7 @@ export function LoginForm({
   }
 
   const inputClass = isGlass
-    ? "h-12 rounded-md border-[#c4c6cf] bg-white text-[#191c1e] shadow-none placeholder:text-[#74777f] focus-visible:border-[#325f9e] focus-visible:ring-[#325f9e]/20"
+    ? "h-11 rounded-full border-transparent bg-muted px-6 text-foreground shadow-none placeholder:text-muted-foreground hover:border-transparent focus-visible:border-input focus-visible:bg-card focus-visible:ring-ring/40"
     : undefined
 
   return (
@@ -205,9 +207,9 @@ export function LoginForm({
                   type="button"
                   onClick={togglePasswordVisibility}
                   className={cn(
-                    "inline-flex size-8 cursor-pointer items-center justify-center rounded-md transition-colors",
+                    "inline-flex size-9 cursor-pointer items-center justify-center rounded-full transition-colors",
                     isGlass
-                      ? "text-[#74777f] hover:bg-[#eef3f9] hover:text-[#191c1e]"
+                      ? "text-muted-foreground hover:bg-accent hover:text-foreground"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   )}
                   aria-label={
@@ -226,12 +228,11 @@ export function LoginForm({
         </form.Field>
         <Button
           type="submit"
-          size={isGlass ? "lg" : "default"}
           disabled={isSubmitting}
           className={cn(
             "hover:cursor-pointer",
             isGlass &&
-              "mt-1 h-12 w-full rounded-md bg-[#1b365d] text-[15px] font-semibold tracking-wide shadow-[0_8px_24px_rgba(27,54,93,0.2)] transition-[transform,background-color] duration-200 hover:bg-[#325f9e] active:scale-[0.98]"
+              "mt-2 w-full"
           )}
         >
           {isSubmitting ? (

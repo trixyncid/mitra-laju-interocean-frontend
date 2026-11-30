@@ -1,11 +1,11 @@
 "use client"
+import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { CustomerCombobox } from "@/components/customer-combobox";
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { FormLabel } from "@/components/ui/form-label";
 import { ActiveStatusField } from "@/components/forms/active-status-field";
-import { ShipmentStatusField } from "@/components/forms/shipment-status-field";
 import { fieldError } from "@/lib/form-field";
 import {
   customerCodeIdSchema,
@@ -15,7 +15,6 @@ import { zodOnChange } from "@/lib/zod-form";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { useGetShippersByCustomerCodeId } from "@/hooks/use-customers";
 import { useUpdateShipment } from "@/hooks/use-shipments";
-import { type ShipmentStatus } from "@/lib/shipment-status";
 import { useForm } from "@tanstack/react-form";
 import { Pencil } from "lucide-react";
 import { useState } from "react";
@@ -28,18 +27,17 @@ export type Shipper = {
 
 export default function ShipmentForm({
     id,
-    orderNumber,
     customerCodeId,
     customerShipperId,
-    status,
-    isActive
+    isActive,
+    trigger,
 }: {
     id: string | undefined,
-    orderNumber: string | undefined,
     customerCodeId: string | undefined,
     customerShipperId: string | undefined
-    status: ShipmentStatus | undefined
     isActive: boolean | undefined
+    /** Replaces the default pencil button, e.g. a compact one in table rows. */
+    trigger?: ReactNode
 }) {
     const updateShipment = useUpdateShipment()
 
@@ -51,7 +49,6 @@ export default function ShipmentForm({
             id: id ?? "",
             customerCodeId: customerCodeId ?? "",
             customerShipperId: customerShipperId ?? "-",
-            status: status ?? "DRAFT",
             isActive: isActive ?? true,
         },
         onSubmit: async ({ value }) => {
@@ -60,7 +57,6 @@ export default function ShipmentForm({
                 shipment: {
                     customerCodeId: value.customerCodeId,
                     customerShipperId: value.customerShipperId,
-                    status: value.status,
                     isActive: value.isActive,
                 }
             }, {
@@ -75,13 +71,13 @@ export default function ShipmentForm({
         }
     })
 
-    const { data: shippers, isLoading: shippersLoading, error: shippersError } = useGetShippersByCustomerCodeId(selectedCustomerCode ?? "")
+    const { data: shippers, isLoading: shippersLoading, error: shippersError } = useGetShippersByCustomerCodeId(selectedCustomerCode ?? "", open)
 
     return (
         <div>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogTrigger asChild>
-                    <Button variant="outline" size="icon"><Pencil /></Button>
+                    {trigger ?? <Button variant="ghost" size="icon" aria-label="Edit shipment"><Pencil /></Button>}
                 </DialogTrigger>
                 <DialogContent
                     onInteractOutside={(e) => {
@@ -92,7 +88,7 @@ export default function ShipmentForm({
                     }}
                 >
                     <DialogHeader>
-                        <DialogTitle>Edit Shipment</DialogTitle>
+                        <DialogTitle>Edit shipment</DialogTitle>
                     </DialogHeader>
                     <form onSubmit={
                         (e) => {
@@ -102,23 +98,6 @@ export default function ShipmentForm({
                         }
                     }>
                         <div>
-                            {orderNumber ? (
-                                <div className="my-3">
-                                    <FormLabel className="my-2">Order Number</FormLabel>
-                                    <p className="text-sm font-medium">{orderNumber}</p>
-                                </div>
-                            ) : null}
-                            <form.Field name="status">
-                                {(field) => (
-                                    <div className="my-3">
-                                        <ShipmentStatusField
-                                            id={field.name}
-                                            value={field.state.value}
-                                            onValueChange={(value) => field.handleChange(value)}
-                                        />
-                                    </div>
-                                )}
-                            </form.Field>
                             <form.Field
                                 name="customerCodeId"
                                 validators={{
@@ -151,7 +130,7 @@ export default function ShipmentForm({
                             >
                                 {(field) => (
                                     <div className="my-3">
-                                        <FormLabel htmlFor={field.name} className="my-2" required>Customer Shipper</FormLabel>
+                                        <FormLabel htmlFor={field.name} className="my-2" required>Customer shipper</FormLabel>
                                         <Select
                                             value={field.state.value}
                                             onValueChange={field.handleChange}
@@ -195,7 +174,8 @@ export default function ShipmentForm({
                             </form.Field>
                         </div>
                         <DialogFooter>
-                            <Button type="submit" disabled={updateShipment.isPending}>{updateShipment.isPending ? "Updating..." : "Save Changes"}</Button>
+                            <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+                            <Button type="submit" disabled={updateShipment.isPending}>{updateShipment.isPending ? "Updating..." : "Save changes"}</Button>
                         </DialogFooter>
                     </form>
                 </DialogContent>

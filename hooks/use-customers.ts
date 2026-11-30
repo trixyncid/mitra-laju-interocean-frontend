@@ -180,10 +180,11 @@ export const useDeleteCustomerContact = (customerId: string, shipperId: string, 
     })
 }
 
-export const useGetShippersByCustomerCodeId = (customerId: string) => {
+/** `enabled` lets a form hold off until it is actually used (and the role may read customers). */
+export const useGetShippersByCustomerCodeId = (customerId: string, enabled = true) => {
     return useQuery({
         queryKey: customerKeys.shippers(customerId),
         queryFn: () => customersService.getShippersByCustomerCodeId(customerId),
-        enabled: !!customerId,
+        enabled: enabled && !!customerId,
     })
 }

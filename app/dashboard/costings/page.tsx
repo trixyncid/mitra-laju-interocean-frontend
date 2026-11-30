@@ -1,181 +1,97 @@
 "use client"
 
-import Link from "next/link"
-import { useMemo, useState } from "react"
+import { Suspense, useEffect, useMemo } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import { IconPlus } from "@tabler/icons-react"
 
-import { columns } from "./columns"
-import { DataTable } from "./data-table"
-import { breakdownColumns } from "./breakdown-columns"
-import { BreakdownDataTable } from "./breakdown-data-table"
-import {
-  useCostingBreakdowns,
-  useCostings,
-} from "@/hooks/use-costings"
-import { usePersistedTableState } from "@/hooks/use-persisted-table-state"
+import { COSTING_FILTER_FIELDS } from "@/app/dashboard/costings/column-filter-fields"
+import { columnValues } from "@/components/column-filter/types"
 import TableSkeleton from "@/components/loading/table-skeleton"
-import ErrorPage from "@/components/error-page"
-import {
-  DashboardPage,
-  DashboardPageCard,
-  DashboardPageHeader,
-} from "@/components/layout/dashboard-page"
-import { PermissionGate } from "@/components/permission-gate"
+import { CostingTable } from "@/components/costings/costing-table"
+import { useEntityHub } from "@/components/entities/entity-hub"
+import { DashboardPage, DashboardPageCard, DashboardPageHeader } from "@/components/layout/dashboard-page"
+import { ListModeTabs, ListPivot, useListMode } from "@/components/pivot/list-pivot"
 import { Button } from "@/components/ui/button"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { glassTabsTrigger } from "@/lib/design"
+import { CostingWriteGate } from "@/components/write-gates"
+import { usePersistedTableState } from "@/hooks/use-persisted-table-state"
+import { useNewParam } from "@/hooks/use-sales-new-param"
+import { costingKeys } from "@/lib/query-keys"
+import { costingLabel, type Costing } from "@/lib/types/costing"
+import { costingService } from "@/services/costing.service"
+import { COSTING_PIVOT_FIELDS, COSTING_PIVOT_PRESETS } from "./pivot-fields"
 
-type CostingListTab = "invoices" | "breakdowns"
+function CostingsContent() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const hub = useEntityHub()
+  const [mode, setMode] = useListMode()
+  const { applied, setApplied, page, pageSize, setPage, setPageSize, isRestored } = usePersistedTableState("costings")
+  const linked = searchParams.get("costing")
+  useNewParam("costing")
 
-function CostingInvoicesTable() {
-  const {
-    applied,
-    page,
-    pageSize,
-    setApplied,
-    setPage,
-    setPageSize,
-    isRestored,
-  } = usePersistedTableState("costings.invoices")
-  const params = useMemo(
-    () => ({
-      page,
-      pageSize,
-      search: applied.search || undefined,
-      status: applied.status as "all" | "PAID" | "UNPAID",
-      vendorId: applied.vendorId || undefined,
-      from: applied.date || undefined,
-      to: applied.date || undefined,
-      paymentDate: applied.paymentDate || undefined,
-    }),
-    [page, pageSize, applied]
+  // Old split-view links (`?costing=<id>`) now open the line's own page.
+  useEffect(() => {
+    if (linked) router.replace(`/dashboard/costings/${linked}`)
+  }, [linked, router])
+
+  // Pivot: every line matching the table's search and column filters.
+  const pivotFilters = useMemo(
+    () => ({ search: applied.search || undefined, columns: columnValues(applied.columns, COSTING_FILTER_FIELDS) }),
+    [applied]
   )
-  const { data, isLoading, error } = useCostings(params, isRestored)
-  const costings = data?.items ?? []
-  const pagination = data?.pagination ?? {
-    page,
-    pageSize,
-    total: 0,
-    totalPages: 1,
-  }
-
-  if (error) return <ErrorPage message={error.message} />
-
-  return !isRestored || isLoading ? (
-    <TableSkeleton />
-  ) : (
-    <DataTable
-      columns={columns}
-      data={costings}
-      page={pagination.page}
-      pageSize={pagination.pageSize}
-      totalPages={pagination.totalPages}
-      totalRows={pagination.total}
-      applied={applied}
-      onApply={setApplied}
-      onPageChange={setPage}
-      onPageSizeChange={setPageSize}
-    />
-  )
-}
-
-function CostingLinesTable() {
-  const {
-    applied,
-    page,
-    pageSize,
-    setApplied,
-    setPage,
-    setPageSize,
-    isRestored,
-  } = usePersistedTableState("costings.breakdowns")
-  const assigned = (applied.lifecycleStatus ?? "all") as
-    | "all"
-    | "linked"
-    | "unlinked"
-  const params = useMemo(
-    () => ({
-      page,
-      pageSize,
-      search: applied.search || undefined,
-      status: applied.status as "all" | "PAID" | "UNPAID",
-      assigned,
-      vendorId: applied.vendorId || undefined,
-      from: applied.date || undefined,
-      to: applied.date || undefined,
-      paymentDate: applied.paymentDate || undefined,
-    }),
-    [page, pageSize, applied, assigned]
-  )
-  const { data, isLoading, error } = useCostingBreakdowns(params, isRestored)
-  const lines = data?.items ?? []
-  const pagination = data?.pagination ?? {
-    page,
-    pageSize,
-    total: 0,
-    totalPages: 1,
-  }
-
-  if (error) return <ErrorPage message={error.message} />
-
-  return !isRestored || isLoading ? (
-    <TableSkeleton />
-  ) : (
-    <BreakdownDataTable
-      columns={breakdownColumns}
-      data={lines}
-      page={pagination.page}
-      pageSize={pagination.pageSize}
-      totalPages={pagination.totalPages}
-      totalRows={pagination.total}
-      applied={applied}
-      onApply={setApplied}
-      onPageChange={setPage}
-      onPageSizeChange={setPageSize}
-    />
-  )
-}
-
-export default function CostingPage() {
-  const [tab, setTab] = useState<CostingListTab>("invoices")
 
   return (
-    <DashboardPage atmosphere>
+    <DashboardPage>
       <DashboardPageHeader
-        title="Vendor costings"
-        description="Record vendor invoices, split them into breakdowns, then assign each one to a shipment."
+        className="mb-5 lg:mb-6"
+        title="Costing"
+        description="Every cost you expect from a vendor, across all jobs. Costs are usually added from a sales job."
         action={
-          <PermissionGate resource="costings" write>
-            <Button asChild>
-              <Link href="/dashboard/costings/new">
-                <IconPlus className="size-4" />
-                New costing
-              </Link>
+          <CostingWriteGate action="create">
+            <Button onClick={() => hub.create("costing")}>
+              <IconPlus className="size-4" />
+              New costing
             </Button>
-          </PermissionGate>
+          </CostingWriteGate>
         }
       />
-      <DashboardPageCard>
-        <Tabs
-          value={tab}
-          onValueChange={(value) => setTab(value as CostingListTab)}
-        >
-          <TabsList className="mb-4 h-auto min-w-max rounded-md border border-[rgba(214,227,255,0.45)] bg-[rgba(232,238,246,0.55)] p-1 backdrop-blur-xl">
-            <TabsTrigger value="invoices" className={glassTabsTrigger}>
-              Invoices
-            </TabsTrigger>
-            <TabsTrigger value="breakdowns" className={glassTabsTrigger}>
-              Breakdowns
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="invoices">
-            <CostingInvoicesTable />
-          </TabsContent>
-          <TabsContent value="breakdowns">
-            <CostingLinesTable />
-          </TabsContent>
-        </Tabs>
-      </DashboardPageCard>
+      <ListModeTabs mode={mode} onChange={setMode} label="Costing view" />
+      {!isRestored || linked ? (
+        <TableSkeleton />
+      ) : (
+        <DashboardPageCard>
+          {mode === "pivot" ? (
+            <ListPivot<Costing>
+              noun="costing lines"
+              queryKey={[...costingKeys.lists(), "pivot", pivotFilters]}
+              fetchPage={(page, size) => costingService.getAll({ ...pivotFilters, page, pageSize: size })}
+              activeFilters={(pivotFilters.search ? 1 : 0) + Object.keys(pivotFilters.columns ?? {}).length}
+              fields={COSTING_PIVOT_FIELDS}
+              storageKey="costings"
+              presets={COSTING_PIVOT_PRESETS}
+              getRowLabel={(row) => `${costingLabel(row)} · ${row.vendor.vendorName}`}
+              onOpenRecord={(row) => hub.openView("costing", row.id, costingLabel(row))}
+            />
+          ) : (
+            <CostingTable
+              applied={applied}
+              onApply={setApplied}
+              page={page}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          )}
+        </DashboardPageCard>
+      )}
     </DashboardPage>
+  )
+}
+
+export default function CostingsPage() {
+  return (
+    <Suspense fallback={null}>
+      <CostingsContent />
+    </Suspense>
   )
 }

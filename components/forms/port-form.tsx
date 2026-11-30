@@ -76,11 +76,11 @@ export default function PortForm({
         <div>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogTrigger asChild>
-                    { mode === "edit" ? <Button variant="outline" size="icon"><Pencil /></Button> : <Button><IconPlus /> Add Port</Button>}
+                    { mode === "edit" ? <Button variant="ghost" size="icon" aria-label={`Edit port ${portName ?? ""}`.trim()}><Pencil /></Button> : <Button><IconPlus /> New port</Button>}
                 </DialogTrigger>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>{mode === "edit" ? "Edit Port": "Create New Port"}</DialogTitle>
+                        <DialogTitle>{mode === "edit" ? "Edit port" : "New port"}</DialogTitle>
                     </DialogHeader>
                     <form
                         onSubmit={(e) => {
@@ -100,7 +100,7 @@ export default function PortForm({
                                     ( field ) => (
                                         <div className="my-3">
                                             <TextField
-                                                label="Port Name"
+                                                label="Port name"
                                                 required
                                                 id={field.name}
                                                 name={field.name}

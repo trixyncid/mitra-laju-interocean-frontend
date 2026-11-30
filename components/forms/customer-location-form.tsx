@@ -156,9 +156,9 @@ export default function CustomerLocationForm({
 
   const defaultTrigger =
     mode === "edit" ? (
-      <Button variant="outline" size="sm">Edit</Button>
+      <Button variant="outline" aria-label={`Edit location ${addressLine1 ?? ""}`.trim()}>Edit</Button>
     ) : (
-      <Button variant="outline" size="sm"><IconPlus /> Location</Button>
+      <Button variant="outline"><IconPlus /> Location</Button>
     )
 
   return (
@@ -171,7 +171,7 @@ export default function CustomerLocationForm({
             )}
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>{ mode === "edit" ? "Edit Location" : "Create New Location"}</DialogTitle>
+                    <DialogTitle>{ mode === "edit" ? "Edit location" : "Add location"}</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={(e) => {
                     e.preventDefault()
@@ -188,7 +188,7 @@ export default function CustomerLocationForm({
                             {( field ) => (
                                 <div className="my-3">
                                     <TextField
-                                        label="Address Line 1"
+                                        label="Address line 1"
                                         required
                                         id={field.name}
                                         name={field.name}
@@ -205,7 +205,7 @@ export default function CustomerLocationForm({
                             {( field ) => (
                                 <div className="my-3">
                                     <TextField
-                                        label="Address Line 2"
+                                        label="Address line 2"
                                         id={field.name}
                                         name={field.name}
                                         value={field.state.value}
@@ -220,7 +220,7 @@ export default function CustomerLocationForm({
                             {( field ) => (
                                 <div className="my-3">
                                     <TextField
-                                        label="Address Line 3"
+                                        label="Address line 3"
                                         id={field.name}
                                         name={field.name}
                                         value={field.state.value}
@@ -258,7 +258,7 @@ export default function CustomerLocationForm({
                             {( field ) => (
                                 <div className="my-3">
                                     <TextField
-                                        label="Province / State"
+                                        label="Province / state"
                                         required
                                         id={field.name}
                                         name={field.name}
@@ -294,7 +294,7 @@ export default function CustomerLocationForm({
                             {( field ) => (
                                 <div className="my-3">
                                     <TextField
-                                        label="Postal Code"
+                                        label="Postal code"
                                         id={field.name}
                                         name={field.name}
                                         value={field.state.value}
@@ -316,15 +316,15 @@ export default function CustomerLocationForm({
             <Dialog open={deleteOpen} onOpenChange={(next) => { if (deleteCustomerLocation.isPending) return; setDeleteOpen(next) }}>
                 {hideDeleteTrigger ? null : (
                     <DialogTrigger asChild>
-                        <Button variant="outline" size="icon-sm" aria-label="Delete location"><IconTrash className="text-[var(--mli-on-error-container)] hover:bg-[var(--mli-error-container)]" /></Button>
+                        <Button variant="ghost" size="icon" aria-label="Delete location"><IconTrash className="text-[var(--mli-on-error-container)] hover:bg-[var(--mli-error-container)]" /></Button>
                     </DialogTrigger>
                 )}
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Delete Location</DialogTitle>
+                        <DialogTitle>Delete location</DialogTitle>
                     </DialogHeader>
                     <DialogDescription>
-                        Are you sure you want to delete this location? This action cannot be undone and all contacts will be deleted as well.
+                        Delete location {[addressLine1, city].filter(Boolean).join(", ")}? Its contacts are deleted too. This cannot be undone.
                     </DialogDescription>
                     <DialogFooter>
                         <DeleteConfirmButton
@@ -339,7 +339,7 @@ export default function CustomerLocationForm({
                             }}
                         />
                         <DialogClose asChild>
-                            <Button variant="secondary" disabled={deleteCustomerLocation.isPending}>Cancel</Button>
+                            <Button variant="outline" disabled={deleteCustomerLocation.isPending}>Cancel</Button>
                         </DialogClose>
                     </DialogFooter>
                 </DialogContent>

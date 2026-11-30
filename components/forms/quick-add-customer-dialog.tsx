@@ -88,7 +88,7 @@ export function QuickAddCustomerDialog({
           }}
         >
         <DialogHeader>
-          <DialogTitle>Add customer</DialogTitle>
+          <DialogTitle>New customer</DialogTitle>
           <DialogDescription>
             Create a customer in master data and select it on this shipment.
           </DialogDescription>

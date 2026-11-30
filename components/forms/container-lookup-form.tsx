@@ -23,6 +23,7 @@ import {
 import { useState } from "react"
 import { Pencil } from "lucide-react"
 import type { ContainerLookupKind } from "@/services/container-lookups.service"
+import type { ContainerLookup } from "@/app/dashboard/containers/columns"
 
 export default function ContainerLookupForm({
   kind,
@@ -30,14 +31,26 @@ export default function ContainerLookupForm({
   name,
   isActive,
   id,
+  open: controlledOpen,
+  onOpenChange,
+  onCreated,
 }: {
   kind: ContainerLookupKind
   mode: "edit" | "create"
   name: string | undefined
   isActive: boolean | undefined
   id: string | undefined
+  /** Controlled (no trigger button), e.g. quick add from anywhere. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  onCreated?: (lookup: ContainerLookup) => void
 }) {
-  const [open, setOpen] = useState(false)
+  const [ownOpen, setOwnOpen] = useState(false)
+  const open = controlledOpen ?? ownOpen
+  const setOpen = (next: boolean) => {
+    setOwnOpen(next)
+    onOpenChange?.(next)
+  }
   const createLookup = useCreateContainerLookup(kind)
   const updateLookup = useUpdateContainerLookup(kind)
   const entityLabel = kind === "size" ? "Size" : "Type"
@@ -55,7 +68,8 @@ export default function ContainerLookupForm({
             name: value.name,
           },
           {
-            onSuccess: () => {
+            onSuccess: (created) => {
+              onCreated?.(created)
               setOpen(false)
               form.reset()
             },
@@ -86,21 +100,23 @@ export default function ContainerLookupForm({
   return (
     <div>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger asChild>
-          {mode === "edit" ? (
-            <Button variant="outline" size="icon">
-              <Pencil />
-            </Button>
-          ) : (
-            <Button>
-              <IconPlus /> Add {entityLabel}
-            </Button>
-          )}
-        </DialogTrigger>
+        {controlledOpen === undefined ? (
+          <DialogTrigger asChild>
+            {mode === "edit" ? (
+              <Button variant="ghost" size="icon" aria-label={`Edit container ${kind} ${name ?? ""}`.trim()}>
+                <Pencil />
+              </Button>
+            ) : (
+              <Button>
+                <IconPlus /> New {entityLabel}
+              </Button>
+            )}
+          </DialogTrigger>
+        ) : null}
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {mode === "edit" ? `Edit Container ${entityLabel}` : `Create Container ${entityLabel}`}
+              {mode === "edit" ? `Edit container ${entityLabel}` : `New container ${entityLabel}`}
             </DialogTitle>
           </DialogHeader>
           <form

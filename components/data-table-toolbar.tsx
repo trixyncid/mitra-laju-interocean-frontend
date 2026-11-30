@@ -1,7 +1,7 @@
 "use client"
 
 import { Search, X } from "lucide-react"
-import { FormEvent, type ReactNode, useEffect, useState } from "react"
+import { FormEvent, type ReactNode, useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -18,6 +18,7 @@ import {
 } from "@/lib/data-table-filters"
 import { glassControl, tableSearchInput } from "@/lib/design"
 import { cn } from "@/lib/utils"
+import type { ColumnSort, FilterEntry } from "@/components/column-filter/types"
 
 export type AppliedTableFilters = {
   search: string
@@ -29,6 +30,10 @@ export type AppliedTableFilters = {
   date?: string
   paymentDate?: string
   dateRange: TableDateRange
+  /** Excel-style column filters: ticked values per column. */
+  columns?: Record<string, FilterEntry[]>
+  /** Server sort chosen from a column's filter menu. */
+  sort?: ColumnSort
 }
 
 type DataTableToolbarProps<TData> = {
@@ -64,7 +69,9 @@ export function DataTableToolbar<TData>({
     Boolean(applied.vendorId) ||
     Boolean(applied.date) ||
     Boolean(applied.paymentDate) ||
-    hasDateRange(applied.dateRange)
+    hasDateRange(applied.dateRange) ||
+    Object.values(applied.columns ?? {}).some((entries) => entries.length > 0) ||
+    Boolean(applied.sort)
 
   const hasFilterControls = Boolean(
     filters?.status ||
@@ -76,8 +83,20 @@ export function DataTableToolbar<TData>({
       extra
   )
 
+  // Search applies as you type (like the dropdown filters), after a short pause.
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(searchTimer.current), [])
+  const changeSearch = (value: string) => {
+    setDraftSearch(value)
+    clearTimeout(searchTimer.current)
+    searchTimer.current = setTimeout(() => {
+      if (value.trim() !== applied.search) onApply({ ...applied, search: value.trim() })
+    }, 350)
+  }
+
   const submitSearch = (event?: FormEvent) => {
     event?.preventDefault()
+    clearTimeout(searchTimer.current)
     onApply({
       ...applied,
       search: draftSearch.trim(),
@@ -85,6 +104,7 @@ export function DataTableToolbar<TData>({
   }
 
   const clearAll = () => {
+    clearTimeout(searchTimer.current)
     setDraftSearch("")
     onApply({
       search: "",
@@ -96,6 +116,8 @@ export function DataTableToolbar<TData>({
       date: undefined,
       paymentDate: undefined,
       dateRange: {},
+      columns: {},
+      sort: undefined,
     })
   }
 
@@ -103,7 +125,7 @@ export function DataTableToolbar<TData>({
     <Button
       type="button"
       variant="outline"
-      size="lg"
+     
       className={cn(glassControl, "shrink-0 cursor-pointer")}
       onClick={clearAll}
     >
@@ -127,14 +149,11 @@ export function DataTableToolbar<TData>({
             <Input
               placeholder={searchPlaceholder}
               value={draftSearch}
-              onChange={(e) => setDraftSearch(e.target.value)}
+              onChange={(e) => changeSearch(e.target.value)}
               className={cn(tableSearchInput, "max-w-none pl-11")}
               aria-label="Search"
             />
           </div>
-          <Button type="submit" size="lg" className="shrink-0 cursor-pointer">
-            Search
-          </Button>
           {!hasFilterControls ? clearButton : null}
         </form>
       ) : null}
@@ -211,7 +230,7 @@ export function DataTableToolbar<TData>({
           {extra ? (
             <>
               <div
-                className="mx-0.5 hidden h-6 w-px bg-[rgba(214,227,255,0.7)] sm:block"
+                className="mx-0.5 hidden h-6 w-px bg-[rgba(var(--mli-tint-rgb),0.7)] sm:block"
                 aria-hidden
               />
               {extra}

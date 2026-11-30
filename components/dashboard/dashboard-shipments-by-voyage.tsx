@@ -1,13 +1,16 @@
 "use client"
 
-import Link from "next/link"
-import { useEffect, useMemo, type ReactNode } from "react"
-import { IconArrowRight } from "@tabler/icons-react"
+import { RecordLink } from "@/components/record-link"
+import { EntityLink } from "@/components/shipments/entity-link"
+import { vesselLabel } from "@/lib/shipment-reference"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { IconArrowRight, IconShip } from "@tabler/icons-react"
 
 import type {
   DashboardVoyageGroup,
   VoyageStatus,
 } from "@/app/dashboard/dashboard-types"
+import { ShipmentQuickAddLink } from "@/components/shipments/shipment-grouping"
 import { ContainerSummaryTags } from "@/components/ui/container-summary-tags"
 import {
   Card,
@@ -16,9 +19,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ShipmentTypeTag } from "@/components/ui/shipment-type-tag"
-import { WarningChip } from "@/components/ui/status-chip"
 import {
   Table,
   TableBody,
@@ -72,7 +75,7 @@ const VOYAGE_STATUS_OPTIONS: {
   {
     value: "ongoing",
     label: "Ongoing",
-    description: "Active voyage operations currently in progress.",
+    description: "Ongoing shipments linked to a vessel voyage.",
     empty: "No ongoing vessel voyages right now.",
   },
   {
@@ -84,10 +87,10 @@ const VOYAGE_STATUS_OPTIONS: {
 ]
 
 const TYPE_CHIP_IDLE =
-  "border-[rgba(214,227,255,0.55)] bg-[rgba(247,249,251,0.55)] text-muted-foreground hover:border-[rgba(214,227,255,0.85)] hover:bg-[rgba(247,249,251,0.9)] hover:text-foreground"
+  "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
 
 const TYPE_CHIP_ACTIVE: Record<DashboardShipmentTypeFilter, string> = {
-  all: "border-[var(--mli-primary-container)]/35 bg-[var(--mli-primary-container)] text-primary-foreground hover:bg-[var(--mli-primary-container)] hover:text-primary-foreground",
+  all: "border-primary bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground",
   EXPORT:
     "border-[var(--mli-export-container)]/50 bg-[var(--mli-export-container)] text-[var(--mli-on-export-container)] hover:bg-[var(--mli-export-container)] hover:text-[var(--mli-on-export-container)]",
   IMPORT:
@@ -114,13 +117,14 @@ function LabeledStack({
 }) {
   return (
     <div className="flex min-w-0 max-w-[16rem] flex-col gap-0.5">
-      {items.map((item) => (
-        <div key={item.label} className="flex min-w-0 items-baseline gap-1.5">
+      {items.map((item, index) => (
+        <div key={`${item.label}-${index}`} className="flex min-w-0 items-baseline gap-1.5">
           <span
             className={cn(
-              "w-14 shrink-0 text-[10px] font-medium tracking-wide text-muted-foreground uppercase",
+              "w-14 shrink-0 truncate text-[10px] font-medium tracking-wide text-muted-foreground uppercase",
               labelClassName
             )}
+            title={item.label}
           >
             {item.label}
           </span>
@@ -141,7 +145,7 @@ function RouteCell({
   destination: string | null
 }) {
   if (!departure && !destination) {
-    return <WarningChip>Unavailable</WarningChip>
+    return <span className="text-muted-foreground" aria-label="Not set">—</span>
   }
 
   return (
@@ -183,19 +187,19 @@ function CustomerCell({
 
 function OrderCell({
   id,
-  orderNumber,
+  reference,
   canReadShipments,
 }: {
   id: string
-  orderNumber: string
+  reference: string
   canReadShipments: boolean
 }) {
   const label: ReactNode = canReadShipments ? (
-    <Link href={`/dashboard/shipments/${id}`} className={brandLink}>
-      {orderNumber}
-    </Link>
+    <RecordLink module="SHIPMENT" href={`/dashboard/shipments/${id}`} view={{ type: "shipment", id }} className={brandLink}>
+      {reference}
+    </RecordLink>
   ) : (
-    orderNumber
+    reference
   )
 
   return <div className="font-semibold text-foreground">{label}</div>
@@ -289,8 +293,8 @@ function TypeFilterChip({
       aria-pressed={active}
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-[color,background-color,border-color,box-shadow] duration-150",
-        "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/20",
+        "inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-[color,background-color,border-color,box-shadow] duration-150",
+        "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
         active ? TYPE_CHIP_ACTIVE[tone] : TYPE_CHIP_IDLE
       )}
     >
@@ -298,8 +302,8 @@ function TypeFilterChip({
       {typeof count === "number" ? (
         <span
           className={cn(
-            "rounded px-1 py-px text-[10px] font-semibold tabular-nums",
-            active ? "bg-black/10 text-inherit" : "bg-[rgba(214,227,255,0.55)] text-muted-foreground"
+            "rounded-full px-1.5 py-px text-[11px] font-semibold tabular-nums",
+            active ? "bg-current/15 text-inherit" : "bg-muted text-muted-foreground"
           )}
         >
           {count}
@@ -309,7 +313,10 @@ function TypeFilterChip({
   )
 }
 
+const VOYAGE_PREVIEW = 5
+
 export function DashboardShipmentsByVoyage() {
+  const [showAllVoyages, setShowAllVoyages] = useState(false)
   const {
     voyageStatus,
     shipmentType,
@@ -353,22 +360,15 @@ export function DashboardShipmentsByVoyage() {
     <Card
       className={cn(
         glassPanel,
-        "relative min-w-0 gap-0 overflow-hidden p-5 shadow-none lg:p-7"
+        "relative min-w-0 gap-0 overflow-hidden rounded-2xl p-5 shadow-none sm:p-6"
       )}
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[rgba(255,255,255,0.65)] to-transparent"
-      />
-
-      <CardHeader className="gap-5 pb-0">
+      <CardHeader className="flex flex-col gap-4 pb-0 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-1">
-          <p className="mb-1 text-[11px] font-semibold tracking-[0.1em] text-muted-foreground uppercase">
-            Operations
-          </p>
-          <CardTitle className="text-lg">Shipments by Vessel Voyage</CardTitle>
-          <CardDescription className="max-w-2xl">
-            {selectedStatus?.description}
+          <CardTitle className="text-lg">Shipments by voyage</CardTitle>
+          <p className="text-xs text-muted-foreground">Live · not affected by timeframe</p>
+          <CardDescription className="max-w-2xl text-[13px]">
+            {selectedStatus?.description ?? "Keep track of shipments by vessel voyage"}
           </CardDescription>
         </div>
 
@@ -387,14 +387,14 @@ export function DashboardShipmentsByVoyage() {
           className="gap-0"
         >
           <TabsList
-            className="h-auto w-full min-w-0 justify-start gap-1 overflow-x-auto rounded-md border border-[rgba(214,227,255,0.45)] bg-[rgba(232,238,246,0.55)] p-1 backdrop-blur-xl sm:w-fit"
+            className="scrollbar-none h-11 w-full min-w-0 justify-start gap-1 overflow-x-auto rounded-full border border-border bg-card p-1 sm:w-fit"
             aria-label="Voyage status"
           >
             {VOYAGE_STATUS_OPTIONS.map((option) => (
               <TabsTrigger
                 key={option.value}
                 value={option.value}
-                className={cn(glassTabsTrigger, "min-w-[5.5rem] px-5")}
+                className={cn(glassTabsTrigger, "min-w-[5.5rem] px-4")}
               >
                 {option.label}
               </TabsTrigger>
@@ -403,9 +403,9 @@ export function DashboardShipmentsByVoyage() {
         </Tabs>
       </CardHeader>
 
-      <CardContent className="space-y-4 pt-4">
+      <CardContent className="space-y-4 pt-5">
         {showTypeFilter ? (
-          <div className="flex flex-col gap-3 border-b border-[rgba(214,227,255,0.35)] pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-muted-foreground">
               {!isRestored || isLoading ? (
                 <span>Loading voyages…</span>
@@ -416,7 +416,7 @@ export function DashboardShipmentsByVoyage() {
                   <span className="font-medium text-foreground">
                     {voyageCount} voyage{voyageCount === 1 ? "" : "s"}
                   </span>
-                  <span className="mx-1.5 text-[rgba(214,227,255,0.9)]">·</span>
+                  <span className="mx-1.5 text-muted-foreground/50">·</span>
                   <span>
                     {shipmentCount} shipment{shipmentCount === 1 ? "" : "s"}
                     {typeLabel ? (
@@ -437,9 +437,7 @@ export function DashboardShipmentsByVoyage() {
               role="group"
               aria-label="Filter by shipment type"
             >
-              <span className="mr-1 text-[10px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-                Type
-              </span>
+              <span className="mr-1 text-xs text-muted-foreground">Type</span>
               {typeOptions.map((option) => (
                 <TypeFilterChip
                   key={option.value}
@@ -464,7 +462,7 @@ export function DashboardShipmentsByVoyage() {
             {Array.from({ length: 3 }).map((_, index) => (
               <Skeleton
                 key={index}
-                className="h-28 rounded-lg bg-[rgba(214,227,255,0.35)]"
+                className="h-28 rounded-xl"
               />
             ))}
           </div>
@@ -479,33 +477,48 @@ export function DashboardShipmentsByVoyage() {
               : `No ${typeLabel?.toLowerCase() ?? "matching"} shipments found for ${selectedStatus?.label.toLowerCase() ?? "these"} voyages.`}
           </p>
         ) : (
-          filteredData.map((voyage) => (
+          <>
+          {/* Overview stays short: the first few voyages, the rest on request. */}
+          {(showAllVoyages ? filteredData : filteredData.slice(0, VOYAGE_PREVIEW)).map((voyage) => (
             <div
               key={voyage.vesselId}
-              className={cn(tableShell, "overflow-x-auto rounded-lg")}
+              className={cn(tableShell, "overflow-x-auto rounded-xl")}
             >
-              <div className="flex flex-col gap-1 border-b border-[rgba(214,227,255,0.35)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
+              <div className="flex flex-col gap-1 border-b border-border px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
+                    <IconShip className="size-[18px]" aria-hidden />
+                  </span>
+                  <div>
                   <p className={cn("font-semibold", brandText)}>
-                    {voyage.vesselName} / {voyage.voyageNumber}
+                    <EntityLink type="vessel" id={voyage.vesselId} title={vesselLabel(voyage) ?? undefined}>
+                      {vesselLabel(voyage)}
+                    </EntityLink>
                   </p>
                   <p className="text-sm text-muted-foreground">
                     ETD {formatDateTime(voyage.etd)}
                   </p>
+                  </div>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  {voyage.shipments.length} shipment
-                  {voyage.shipments.length === 1 ? "" : "s"}
-                </p>
+                <div className="flex items-center gap-3">
+                  <p className="text-sm text-muted-foreground">
+                    {voyage.shipments.length} shipment
+                    {voyage.shipments.length === 1 ? "" : "s"}
+                  </p>
+                  <ShipmentQuickAddLink
+                    vesselId={voyage.vesselId}
+                    vesselName={vesselLabel(voyage) ?? "this vessel"}
+                  />
+                </div>
               </div>
               <Table>
                 <TableHeader>
                   <TableRow className={tableHeaderRow}>
-                    <TableHead className={tableHeaderCell}>Order Number</TableHead>
                     <TableHead className={tableHeaderCell}>Customer</TableHead>
+                    <TableHead className={tableHeaderCell}>Vessel / Voyage</TableHead>
                     <TableHead className={tableHeaderCell}>Route</TableHead>
                     <TableHead className={tableHeaderCell}>Booking / BL</TableHead>
-                    <TableHead className={tableHeaderCell}>Book To</TableHead>
+                    <TableHead className={tableHeaderCell}>Services</TableHead>
                     <TableHead className={cn(tableHeaderCell, "min-w-[10rem]")}>
                       Remarks
                     </TableHead>
@@ -518,18 +531,18 @@ export function DashboardShipmentsByVoyage() {
                   {voyage.shipments.map((shipment) => (
                     <TableRow key={shipment.id} className={tableRowClass}>
                       <TableCell className={tableCellClass}>
-                        <OrderCell
-                          id={shipment.id}
-                          orderNumber={shipment.orderNumber}
-                          canReadShipments={canReadShipments}
-                        />
-                      </TableCell>
-                      <TableCell className={tableCellClass}>
                         <CustomerCell
                           name={shipment.customerName}
                           code={shipment.customerCode}
                           shipper={shipment.customerShipper}
                           type={shipment.shipmentType}
+                        />
+                      </TableCell>
+                      <TableCell className={tableCellClass}>
+                        <OrderCell
+                          id={shipment.id}
+                          reference={vesselLabel(voyage) ?? "No vessel"}
+                          canReadShipments={canReadShipments}
                         />
                       </TableCell>
                       <TableCell className={tableCellClass}>
@@ -547,13 +560,17 @@ export function DashboardShipmentsByVoyage() {
                         />
                       </TableCell>
                       <TableCell className={tableCellClass}>
-                        <LabeledStack
-                          labelClassName="w-16"
-                          items={[
-                            { label: "Trucking", value: shipment.truckingBookTo },
-                            { label: "Freight", value: shipment.freightBookTo },
-                          ]}
-                        />
+                        {shipment.services.length ? (
+                          <LabeledStack
+                            labelClassName="w-16 normal-case tracking-normal text-[11px]"
+                            items={shipment.services.map((line) => ({
+                              label: line.serviceName,
+                              value: line.vendor,
+                            }))}
+                          />
+                        ) : (
+                          <span className={secondaryText}>—</span>
+                        )}
                       </TableCell>
                       <TableCell
                         className={cn(
@@ -585,7 +602,13 @@ export function DashboardShipmentsByVoyage() {
                 </TableBody>
               </Table>
             </div>
-          ))
+          ))}
+          {filteredData.length > VOYAGE_PREVIEW ? (
+            <Button variant="outline" className="mx-auto flex" onClick={() => setShowAllVoyages((v) => !v)}>
+              {showAllVoyages ? "Show fewer voyages" : `Show all ${filteredData.length} voyages`}
+            </Button>
+          ) : null}
+          </>
         )}
       </CardContent>
     </Card>

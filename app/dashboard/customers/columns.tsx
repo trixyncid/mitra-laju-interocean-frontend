@@ -1,18 +1,17 @@
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
-import Link from "next/link"
+import { RecordLink } from "@/components/record-link"
 import { Info } from "lucide-react"
 import { localDate } from "@/lib/utils"
 import CustomerActionCell from "@/components/action-cell/customer-action-cell"
-import { StatusChip, WarningChip } from "@/components/ui/status-chip"
+import { ColumnFilterHeader } from "@/components/column-filter/column-filter"
+import { StatusChip } from "@/components/ui/status-chip"
 import { ShipmentTypeTags } from "@/components/ui/shipment-type-tag"
 import { primaryText, secondaryText } from "@/lib/design"
 import type { ShipmentType } from "@/lib/permissions"
 import {
   actionColumn,
-  dateSort,
-  sortDescFirst,
   sortHeader,
   textSort,
 } from "@/lib/data-table"
@@ -33,33 +32,40 @@ export type Customer = {
 export const columns: ColumnDef<Customer>[] = [
     {
         accessorKey: "customerName",
-        header: ({ column }) => sortHeader(column, "Customer Name"),
-        ...textSort,
+        header: () => <ColumnFilterHeader field="customer" sortKey="customerName" label="Customer name" />,
         cell: ({ row }) => (
             <div className={`${primaryText} flex items-center gap-x-1.5`}>
                 <span className="inline-flex items-center gap-x-1">
-                    <Link href={`/dashboard/customers/${row.original.id}`} className="hover:underline">{ row.original.customerName }</Link>
+                    <RecordLink module="CUSTOMER" href={`/dashboard/customers/${row.original.id}`} view={row.original.id ? { type: "customer", id: row.original.id } : undefined} className="hover:underline">{row.original.customerName}</RecordLink>
                     <Info className="size-3.5 text-muted-foreground" />
                 </span>
-                <ShipmentTypeTags types={row.original.shipmentTypes} />
             </div>
         )
     },
     {
         accessorKey: "customerCode",
-        header: ({ column }) => sortHeader(column, "Customer Code"),
-        ...textSort,
+        header: () => <ColumnFilterHeader sortKey="customerCode" label="Customer code" />,
         cell: ({ row }) => <span className={secondaryText}>{row.original.customerCode}</span>
     },
     {
+        id: "shipmentTypes",
+        header: () => <ColumnFilterHeader field="shipmentType" label="Shipment type" />,
+        cell: ({ row }) =>
+            row.original.shipmentTypes?.length ? (
+                <ShipmentTypeTags types={row.original.shipmentTypes} />
+            ) : (
+                <span className={secondaryText}>—</span>
+            )
+    },
+    {
         accessorKey: "npwp",
-        header: ({ column }) => sortHeader(column, "NPWP"),
+        header: ({ column }) => sortHeader(column, "Tax ID (NPWP)"),
         ...textSort,
         cell: ({ row }) => {
             return row.original.npwp ? (
                 <span className={secondaryText}>{row.original.npwp}</span>
             ) : (
-                <WarningChip>Unavailable</WarningChip>
+                <span className="text-muted-foreground" aria-label="Not set">—</span>
             )
         }
     },
@@ -69,7 +75,7 @@ export const columns: ColumnDef<Customer>[] = [
           typeof row.updatedBy === "string"
             ? row.updatedBy
             : row.updatedBy?.name ?? "",
-        header: ({ column }) => sortHeader(column, "Modified By"),
+        header: ({ column }) => sortHeader(column, "Modified by"),
         ...textSort,
         cell: ({ row }) => (
             <span className={secondaryText}>
@@ -81,14 +87,12 @@ export const columns: ColumnDef<Customer>[] = [
     },
     {
         accessorKey: "updatedAt",
-        header: ({ column }) => sortHeader(column, "Modified At"),
-        ...dateSort,
+        header: () => <ColumnFilterHeader field="modified" sortKey="modified" label="Modified at" />,
         cell: ({ row }) => <span className={secondaryText}>{localDate(row.original.updatedAt as string)}</span>
     },
     {
         accessorKey: "isActive",
-        header: ({ column }) => sortHeader(column, "Status"),
-        ...sortDescFirst,
+        header: () => <ColumnFilterHeader field="status" label="Status" />,
         cell: ({ row }) => <StatusChip active={row.original.isActive} />
     },
     {

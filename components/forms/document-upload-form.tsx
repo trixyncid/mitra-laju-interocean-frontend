@@ -20,10 +20,10 @@ import {
 import { DocumentFilePicker } from "@/components/ui/document-file-picker"
 import { TextField } from "@/components/ui/text-field"
 import {
-  useCreateCostingAttachment,
-  useDeleteCostingAttachment,
-  useUpdateCostingAttachment,
-} from "@/hooks/use-costings"
+  useCreateVendorInvoiceAttachment,
+  useDeleteVendorInvoiceAttachment,
+  useUpdateVendorInvoiceAttachment,
+} from "@/hooks/use-vendor-invoices"
 import {
   useCreateShipmentOperationalAttachment,
   useDeleteShipmentOperationalAttachment,
@@ -33,22 +33,28 @@ import { fieldError } from "@/lib/form-field"
 import { attachmentNameSchema, documentFileSchema } from "@/lib/schemas/document"
 import { zodOnChange } from "@/lib/zod-form"
 
+type DocumentOwner =
+  | { shipmentId: string; vendorInvoiceId?: never }
+  | { vendorInvoiceId: string; shipmentId?: never }
+
 export default function DocumentUploadForm({
   shipmentId,
-  costingId,
-  module,
+  vendorInvoiceId,
   id,
   attachmentName,
   document,
   mode,
-}: {
-  shipmentId?: string | undefined
-  costingId?: string | undefined
+  hideEdit = false,
+  hideDelete = false,
+}: DocumentOwner & {
   id?: string | undefined
   attachmentName: string | undefined
   document: File | undefined
   mode: "create" | "edit"
-  module: "shipment" | "costing"
+  /** Hide the rename button (the role may only delete). */
+  hideEdit?: boolean
+  /** Hide the delete button (the role may only edit). */
+  hideDelete?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -60,29 +66,61 @@ export default function DocumentUploadForm({
   const deleteShipmentOperationalAttachment =
     useDeleteShipmentOperationalAttachment(shipmentId ?? "")
 
-  const createCostingAttachment = useCreateCostingAttachment(costingId ?? "")
-  const updateCostingAttachment = useUpdateCostingAttachment(costingId ?? "")
-  const deleteCostingAttachment = useDeleteCostingAttachment(costingId ?? "")
+  const createVendorInvoiceAttachment = useCreateVendorInvoiceAttachment(
+    vendorInvoiceId ?? ""
+  )
+  const updateVendorInvoiceAttachment = useUpdateVendorInvoiceAttachment(
+    vendorInvoiceId ?? ""
+  )
+  const deleteVendorInvoiceAttachment = useDeleteVendorInvoiceAttachment(
+    vendorInvoiceId ?? ""
+  )
 
   const isCreatePending =
     createShipmentOperationalAttachment.isPending ||
-    createCostingAttachment.isPending
+    createVendorInvoiceAttachment.isPending
   const isUpdatePending =
     updateShipmentOperationalAttachment.isPending ||
-    updateCostingAttachment.isPending
+    updateVendorInvoiceAttachment.isPending
   const isDeletePending =
     deleteShipmentOperationalAttachment.isPending ||
-    deleteCostingAttachment.isPending
+    deleteVendorInvoiceAttachment.isPending
+
+  const closeAfterSave = {
+    onSuccess: () => {
+      setOpen(false)
+      form.reset()
+    },
+  }
+  const closeAfterDelete = {
+    onSuccess: () => {
+      setDeleteOpen(false)
+      form.reset()
+    },
+  }
 
   const form = useForm({
     defaultValues: {
       id: id ?? "",
-      shipmentId: shipmentId ?? undefined,
-      costingId: costingId ?? undefined,
       attachmentName: attachmentName ?? "",
       document: (document ?? null) as File | null,
     },
     onSubmit: async ({ value }) => {
+      if (vendorInvoiceId) {
+        if (mode === "create") {
+          const formData = new FormData()
+          formData.append("attachmentName", value.attachmentName)
+          formData.append("document", value.document ?? new File([], ""))
+          createVendorInvoiceAttachment.mutate(formData, closeAfterSave)
+        } else {
+          updateVendorInvoiceAttachment.mutate(
+            { id: id ?? "", attachmentName: value.attachmentName },
+            closeAfterSave
+          )
+        }
+        return
+      }
+
       const formData = new FormData()
 
       formData.append("attachmentName", value.attachmentName)
@@ -92,81 +130,26 @@ export default function DocumentUploadForm({
       formData.append("size", value.document?.size.toString() ?? "0")
       formData.append("fileName", value.document?.name ?? "")
       formData.append("shipmentId", shipmentId ?? "")
-      formData.append("costingId", costingId ?? "")
 
-      if (module === "shipment") {
-        if (mode === "create") {
-          createShipmentOperationalAttachment.mutate(
-            {
-              shipmentId: shipmentId ?? "",
-              shipmentOperationalAttachment: formData,
-            },
-            {
-              onSuccess: () => {
-                setOpen(false)
-                form.reset()
-              },
-              onError: (error: Error) => {
-                toast.error(error.message)
-              },
-            }
-          )
-        } else {
-          updateShipmentOperationalAttachment.mutate(
-            {
-              shipmentId: shipmentId ?? "",
-              id: id ?? "",
-              shipmentOperationalAttachment: {
-                attachmentName: value.attachmentName,
-                shipmentId: shipmentId,
-              },
-            },
-            {
-              onSuccess: () => {
-                setOpen(false)
-                form.reset()
-              },
-              onError: (error: Error) => {
-                toast.error(error.message)
-              },
-            }
-          )
-        }
-      } else if (mode === "create") {
-        createCostingAttachment.mutate(
+      if (mode === "create") {
+        createShipmentOperationalAttachment.mutate(
           {
-            costingId: costingId ?? "",
-            costingAttachment: formData,
+            shipmentId: shipmentId ?? "",
+            shipmentOperationalAttachment: formData,
           },
-          {
-            onSuccess: () => {
-              setOpen(false)
-              form.reset()
-            },
-            onError: (error: Error) => {
-              toast.error(error.message)
-            },
-          }
+          closeAfterSave
         )
       } else {
-        updateCostingAttachment.mutate(
+        updateShipmentOperationalAttachment.mutate(
           {
-            costingId: costingId ?? "",
+            shipmentId: shipmentId ?? "",
             id: id ?? "",
-            costingAttachment: {
+            shipmentOperationalAttachment: {
               attachmentName: value.attachmentName,
-              costingId: costingId,
+              shipmentId,
             },
           },
-          {
-            onSuccess: () => {
-              setOpen(false)
-              form.reset()
-            },
-            onError: (error: Error) => {
-              toast.error(error.message)
-            },
-          }
+          closeAfterSave
         )
       }
     },
@@ -181,22 +164,24 @@ export default function DocumentUploadForm({
           if (!next) form.reset()
         }}
       >
-        <DialogTrigger asChild>
-          {mode === "create" ? (
-            <Button variant="outline" size="sm">
-              <IconPlus className="size-4 text-muted-foreground" />
-              Upload
-            </Button>
-          ) : (
-            <Button variant="outline" size="icon">
-              <IconPencil className="size-4 text-muted-foreground" />
-            </Button>
-          )}
-        </DialogTrigger>
+        {mode === "edit" && hideEdit ? null : (
+          <DialogTrigger asChild>
+            {mode === "create" ? (
+              <Button variant="outline">
+                <IconPlus className="size-4 text-muted-foreground" />
+                Upload
+              </Button>
+            ) : (
+              <Button variant="ghost" size="icon" aria-label={`Rename ${attachmentName ?? "document"}`}>
+                <IconPencil className="size-4 text-muted-foreground" />
+              </Button>
+            )}
+          </DialogTrigger>
+        )}
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {mode === "create" ? "Upload New Document" : "Edit Document"}
+              {mode === "create" ? "Upload document" : "Rename document"}
             </DialogTitle>
             <DialogDescription>
               {mode === "create"
@@ -236,7 +221,7 @@ export default function DocumentUploadForm({
             >
               {(field) => (
                 <TextField
-                  label="Document Name"
+                  label="Document name"
                   required
                   id={field.name}
                   name={field.name}
@@ -251,7 +236,7 @@ export default function DocumentUploadForm({
               <DialogClose asChild>
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant="outline"
                   disabled={isCreatePending || isUpdatePending}
                 >
                   Cancel
@@ -269,14 +254,14 @@ export default function DocumentUploadForm({
                     : "Upload"
                   : isUpdatePending
                     ? "Updating…"
-                    : "Save Changes"}
+                    : "Save changes"}
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      {mode === "edit" ? (
+      {mode === "edit" && !hideDelete ? (
         <Dialog
           open={deleteOpen}
           onOpenChange={(next) => {
@@ -285,13 +270,13 @@ export default function DocumentUploadForm({
           }}
         >
           <DialogTrigger asChild>
-            <Button variant="outline" size="icon">
+            <Button variant="ghost" size="icon" aria-label={`Delete ${attachmentName ?? "document"}`}>
               <IconTrash className="size-4 text-[var(--mli-on-error-container)]" />
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Delete Document</DialogTitle>
+              <DialogTitle>Delete document?</DialogTitle>
             </DialogHeader>
             <DialogDescription>
               Are you sure you want to delete this document? This action cannot
@@ -301,43 +286,18 @@ export default function DocumentUploadForm({
               <DeleteConfirmButton
                 isPending={isDeletePending}
                 onClick={() => {
-                  if (shipmentId !== undefined) {
-                    deleteShipmentOperationalAttachment.mutate(
-                      {
-                        shipmentId: shipmentId,
-                        id: id ?? "",
-                      },
-                      {
-                        onSuccess: () => {
-                          setDeleteOpen(false)
-                          form.reset()
-                        },
-                        onError: (error: Error) => {
-                          toast.error(error.message)
-                        },
-                      }
-                    )
+                  if (vendorInvoiceId) {
+                    deleteVendorInvoiceAttachment.mutate(id ?? "", closeAfterDelete)
                   } else {
-                    deleteCostingAttachment.mutate(
-                      {
-                        costingId: costingId ?? "",
-                        id: id ?? "",
-                      },
-                      {
-                        onSuccess: () => {
-                          setDeleteOpen(false)
-                          form.reset()
-                        },
-                        onError: (error: Error) => {
-                          toast.error(error.message)
-                        },
-                      }
+                    deleteShipmentOperationalAttachment.mutate(
+                      { shipmentId: shipmentId ?? "", id: id ?? "" },
+                      closeAfterDelete
                     )
                   }
                 }}
               />
               <DialogClose asChild>
-                <Button variant="secondary" disabled={isDeletePending}>
+                <Button variant="outline" disabled={isDeletePending}>
                   Cancel
                 </Button>
               </DialogClose>

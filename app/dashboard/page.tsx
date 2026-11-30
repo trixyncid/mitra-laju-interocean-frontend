@@ -1,56 +1,59 @@
 "use client"
 
+import Link from "next/link"
 import { format, subDays } from "date-fns"
 import { useMemo, useState } from "react"
-import { motion } from "motion/react"
+import { IconPlus } from "@tabler/icons-react"
 
-import { DashboardContainerMix } from "@/components/dashboard/dashboard-container-mix"
-import { DashboardKpiCards } from "@/components/dashboard/dashboard-kpi-cards"
-import { DashboardPipelineStrip } from "@/components/dashboard/dashboard-pipeline-strip"
-import { DashboardRankings } from "@/components/dashboard/dashboard-rankings"
-import { DashboardShipmentChart } from "@/components/dashboard/dashboard-shipment-chart"
-import { DashboardShipmentVolumeChart } from "@/components/dashboard/dashboard-shipment-volume-chart"
 import { DashboardShipmentsByVoyage } from "@/components/dashboard/dashboard-shipments-by-voyage"
+import { OverviewAttention } from "@/components/dashboard/overview-attention"
+import { AtRiskCustomersCard, NewCustomersCard, TopCustomersCard } from "@/components/dashboard/overview-customers"
+import { OverviewGrowthCard } from "@/components/dashboard/overview-growth-card"
+import { OverviewKpis } from "@/components/dashboard/overview-kpis"
+import { PartnersCard, RoutesCard } from "@/components/dashboard/overview-lanes"
+import { OverviewMoney } from "@/components/dashboard/overview-money"
 import ErrorPage from "@/components/error-page"
-import {
-  DashboardPage,
-  DashboardPageHeader,
-} from "@/components/layout/dashboard-page"
+import { DashboardPage, DashboardPageHeader } from "@/components/layout/dashboard-page"
 import DashboardSkeleton from "@/components/loading/dashboard-skeleton"
-import {
-  DateRangePicker,
-  type TableDateRange,
-} from "@/components/ui/date-range-picker"
-import { useDashboard } from "@/hooks/use-dashboard"
-import {
-  COSTING_MODULE_ENABLED,
-  FINANCIAL_MODULES_ENABLED,
-  SELLING_MODULE_ENABLED,
-} from "@/lib/feature-flags"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { DateRangePicker, type TableDateRange } from "@/components/ui/date-range-picker"
+import { useBusinessOverview, useDashboardInsights } from "@/hooks/use-dashboard"
+import { usePermissions } from "@/hooks/use-permissions"
+import { BUSINESS_OVERVIEW_ENABLED } from "@/lib/feature-flags"
+import { cn } from "@/lib/utils"
+
+const ISO = "yyyy-MM-dd"
 
 function getDefaultDashboardDateRange(): TableDateRange {
   const end = new Date()
-  const start = subDays(end, 30)
+  return { from: format(subDays(end, 30), ISO), to: format(end, ISO) }
+}
 
-  return {
-    from: format(start, "yyyy-MM-dd"),
-    to: format(end, "yyyy-MM-dd"),
-  }
+function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-3 lg:space-y-4">
+      <div className="pt-2">
+        <h2 className="text-xl font-medium tracking-[-0.02em] text-foreground">{title}</h2>
+        <p className="text-[13px] text-muted-foreground">{description}</p>
+      </div>
+      {children}
+    </section>
+  )
 }
 
 export default function DashboardHomePage() {
   const defaultDateRange = useMemo(() => getDefaultDashboardDateRange(), [])
   const [dateRange, setDateRange] = useState<TableDateRange>(defaultDateRange)
+  const { can } = usePermissions()
 
   const queryParams = useMemo(
-    () => ({
-      startDate: dateRange.from,
-      endDate: dateRange.to,
-    }),
+    () => ({ startDate: dateRange.from, endDate: dateRange.to }),
     [dateRange.from, dateRange.to]
   )
 
-  const { data, isLoading, error } = useDashboard(queryParams)
+  const { data, isLoading, isPlaceholderData, error } = useDashboardInsights(queryParams)
+  const business = useBusinessOverview(queryParams, BUSINESS_OVERVIEW_ENABLED)
 
   if (error) {
     return (
@@ -62,78 +65,81 @@ export default function DashboardHomePage() {
   }
 
   return (
-    <DashboardPage atmosphere>
+    <DashboardPage>
       <DashboardPageHeader
-        className="mb-8 lg:mb-10"
-        title="Operations overview"
-        description={
-          FINANCIAL_MODULES_ENABLED
-            ? COSTING_MODULE_ENABLED && SELLING_MODULE_ENABLED
-              ? "Net figures are after VAT & PPH23."
-              : COSTING_MODULE_ENABLED
-                ? "Costing totals are after VAT for the selected period."
-                : "Selling totals are after VAT & PPH23 for the selected period."
-            : "Shipment volume, TEU, and open pipeline for the selected period."
-        }
+        title="Overview"
+        description="How the business is doing against the period before, and what to fix today."
         action={
-          <DateRangePicker
-            layout="inline"
-            label="Period"
-            value={dateRange}
-            onChange={(next) => {
-              if (!next.from && !next.to) {
-                setDateRange(defaultDateRange)
-                return
-              }
-              setDateRange(next)
-            }}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <DateRangePicker
+              layout="timeframe"
+              label="Timeframe"
+              value={dateRange}
+              showAllOption={false}
+              onChange={(next) => setDateRange(next.from || next.to ? next : defaultDateRange)}
+            />
+            {can("SHIPMENT", "create") ? (
+              <Button asChild>
+                <Link href="/dashboard/shipments/new">
+                  <IconPlus />
+                  New shipment
+                </Link>
+              </Button>
+            ) : null}
+          </div>
         }
       />
-
-      <DashboardShipmentsByVoyage />
 
       {isLoading || !data ? (
         <DashboardSkeleton />
       ) : (
-        <div className="mt-8 min-w-0 space-y-6 lg:space-y-8">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="space-y-4"
-          >
-            <DashboardKpiCards data={data} />
-            <DashboardPipelineStrip data={data} />
-          </motion.div>
+        // Keep the last timeframe on screen, dimmed, while the next one loads.
+        <div className={cn("min-w-0 space-y-6 transition-opacity lg:space-y-8", isPlaceholderData && "opacity-60")} aria-busy={isPlaceholderData}>
+          <OverviewAttention attention={data.attention} business={business.data} />
 
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-2"
-          >
-            <DashboardShipmentVolumeChart data={data} />
-            <DashboardContainerMix data={data} />
-          </motion.div>
+          <Section title="Volume" description="This timeframe against the equally long period just before it.">
+            <OverviewKpis headline={data.headline} />
+          </Section>
 
-          {FINANCIAL_MODULES_ENABLED ? (
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <DashboardShipmentChart data={data} />
-            </motion.div>
+          <Section title="Growth" description="Is volume trending up month over month, and in which trade?">
+            <OverviewGrowthCard trend={data.trend} />
+          </Section>
+
+          <Section title="Customers" description="Who the business depends on, who is new, and who has gone quiet.">
+            <div className="grid gap-4 lg:gap-5 xl:grid-cols-12">
+              <div className="xl:col-span-7">
+                <TopCustomersCard customers={data.customers} />
+              </div>
+              <div className="flex flex-col gap-4 lg:gap-5 xl:col-span-5">
+                <AtRiskCustomersCard atRisk={data.customers.atRisk} />
+                <NewCustomersCard newCustomers={data.customers.newCustomers} />
+              </div>
+            </div>
+          </Section>
+
+          <Section title="Lanes and partners" description="Where the cargo goes and which vendors carry it.">
+            <div className="grid gap-4 lg:gap-5 xl:grid-cols-12">
+              <div className="xl:col-span-7">
+                <RoutesCard lanes={data.lanes} />
+              </div>
+              <div className="xl:col-span-5">
+                <PartnersCard partners={data.partners} />
+              </div>
+            </div>
+          </Section>
+
+          {BUSINESS_OVERVIEW_ENABLED ? (
+            <Section title="Money" description="Profit from sales jobs opened in this timeframe, and money still owed both ways.">
+              {business.data ? (
+                <OverviewMoney business={business.data} />
+              ) : business.isLoading ? (
+                <Skeleton className="h-28 rounded-2xl" />
+              ) : null}
+            </Section>
           ) : null}
 
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <DashboardRankings data={data} />
-          </motion.div>
+          {/* Live operations view, not tied to the timeframe; it carries its own title. */}
+          <DashboardShipmentsByVoyage />
         </div>
       )}
     </DashboardPage>

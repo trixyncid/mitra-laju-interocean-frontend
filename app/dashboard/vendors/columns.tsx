@@ -1,18 +1,18 @@
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
-import Link from "next/link"
+import { RecordLink } from "@/components/record-link"
 import { Info } from "lucide-react"
 import VendorActionCell from "@/components/action-cell/vendor-action-cell"
 import { localDate } from "@/lib/utils"
-import { StatusChip, WarningChip } from "@/components/ui/status-chip"
+import { ColumnFilterHeader } from "@/components/column-filter/column-filter"
+import { StatusChip } from "@/components/ui/status-chip"
 import { ShipmentTypeTags } from "@/components/ui/shipment-type-tag"
 import { primaryText, secondaryText } from "@/lib/design"
 import type { ShipmentType } from "@/lib/permissions"
+import type { ServiceRef } from "@/app/dashboard/services/columns"
 import {
   actionColumn,
-  dateSort,
-  sortDescFirst,
   sortHeader,
   textSort,
 } from "@/lib/data-table"
@@ -23,6 +23,9 @@ export type Vendor = {
     vendorName: string
     npwp: string | null
     shipmentTypes?: ShipmentType[]
+    services?: ServiceRef[]
+    /** Write-only: replaces the vendor's services. */
+    serviceIds?: string[]
     isActive: boolean
     createdAt?: string
     updatedBy?: { name?: string } | string | null
@@ -32,35 +35,54 @@ export type Vendor = {
 export const columns: ColumnDef<Vendor>[] = [
     {
         accessorKey: "vendorName",
-        header: ({ column }) => sortHeader(column, "Vendor Name"),
-        ...textSort,
+        header: () => <ColumnFilterHeader field="vendor" sortKey="vendorName" label="Vendor name" />,
         cell: ({ row }) => (
             <div className={`${primaryText} flex items-center gap-x-1.5`}>
                 <span className="inline-flex items-center gap-x-1">
-                    <Link href={`/dashboard/vendors/${row.original.id}`} className="hover:underline">{ row.original.vendorName }</Link>
+                    <RecordLink module="VENDOR" href={`/dashboard/vendors/${row.original.id}`} view={row.original.id ? { type: "vendor", id: row.original.id } : undefined} className="hover:underline">{row.original.vendorName}</RecordLink>
                     <Info className="size-3.5 text-muted-foreground" />
                 </span>
-                <ShipmentTypeTags types={row.original.shipmentTypes} />
             </div>
         )
     },
     {
         accessorKey: "vendorCode",
-        header: ({ column }) => sortHeader(column, "Vendor Code"),
-        ...textSort,
+        header: () => <ColumnFilterHeader sortKey="vendorCode" label="Vendor code" />,
         cell: ({ row }) => <span className={secondaryText}>{row.original.vendorCode}</span>
     },
     {
         accessorKey: "npwp",
-        header: ({ column }) => sortHeader(column, "NPWP"),
+        header: ({ column }) => sortHeader(column, "Tax ID (NPWP)"),
         ...textSort,
         cell: ({ row }) => {
             return row.original.npwp ? (
                 <span className={secondaryText}>{row.original.npwp}</span>
             ) : (
-                <WarningChip>Unavailable</WarningChip>
+                <span className="text-muted-foreground" aria-label="Not set">—</span>
             )
         }
+    },
+    {
+        id: "shipmentTypes",
+        header: () => <ColumnFilterHeader field="shipmentType" label="Shipment types" />,
+        cell: ({ row }) =>
+            row.original.shipmentTypes?.length ? (
+                <ShipmentTypeTags types={row.original.shipmentTypes} />
+            ) : (
+                <span className={secondaryText}>—</span>
+            )
+    },
+    {
+        id: "services",
+        header: () => <ColumnFilterHeader field="service" label="Services" />,
+        cell: ({ row }) =>
+            row.original.services?.length ? (
+                <span className={`${secondaryText} block max-w-[16rem] truncate`} title={row.original.services.map((service) => service.serviceName).join(", ")}>
+                    {row.original.services.map((service) => service.serviceName).join(", ")}
+                </span>
+            ) : (
+                <span className={secondaryText}>—</span>
+            )
     },
     {
         id: "updatedBy",
@@ -68,7 +90,7 @@ export const columns: ColumnDef<Vendor>[] = [
           typeof row.updatedBy === "string"
             ? row.updatedBy
             : row.updatedBy?.name ?? "",
-        header: ({ column }) => sortHeader(column, "Modified By"),
+        header: ({ column }) => sortHeader(column, "Modified by"),
         ...textSort,
         cell: ({ row }) => (
             <span className={secondaryText}>
@@ -80,14 +102,12 @@ export const columns: ColumnDef<Vendor>[] = [
     },
     {
         accessorKey: "updatedAt",
-        header: ({ column }) => sortHeader(column, "Modified At"),
-        ...dateSort,
+        header: () => <ColumnFilterHeader field="modifiedDate" sortKey="updatedAt" label="Modified at" />,
         cell: ({ row }) => <span className={secondaryText}>{localDate(row.original.updatedAt as string)}</span>
     },
     {
         accessorKey: "isActive",
-        header: ({ column }) => sortHeader(column, "Status"),
-        ...sortDescFirst,
+        header: () => <ColumnFilterHeader field="status" label="Status" />,
         cell: ({ row }) => <StatusChip active={row.original.isActive} />
     },
     {

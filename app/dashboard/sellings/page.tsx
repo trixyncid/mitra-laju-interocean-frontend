@@ -1,74 +1,97 @@
 "use client"
 
-import { useMemo } from "react"
-import { columns } from "./columns"
-import { DataTable } from "./data-table"
-import { useSellings } from "@/hooks/use-sellings"
-import { usePersistedTableState } from "@/hooks/use-persisted-table-state"
+import { Suspense, useEffect, useMemo } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { IconPlus } from "@tabler/icons-react"
+
+import { SELLING_FILTER_FIELDS } from "@/app/dashboard/sellings/column-filter-fields"
+import { columnValues } from "@/components/column-filter/types"
+import { useEntityHub } from "@/components/entities/entity-hub"
 import TableSkeleton from "@/components/loading/table-skeleton"
-import ErrorPage from "@/components/error-page"
-import {
-  DashboardPage,
-  DashboardPageCard,
-  DashboardPageHeader,
-} from "@/components/layout/dashboard-page"
+import { DashboardPage, DashboardPageCard, DashboardPageHeader } from "@/components/layout/dashboard-page"
+import { PermissionGate } from "@/components/permission-gate"
+import { ListModeTabs, ListPivot, useListMode } from "@/components/pivot/list-pivot"
+import { SellingTable } from "@/components/sellings/selling-table"
+import { Button } from "@/components/ui/button"
+import { usePersistedTableState } from "@/hooks/use-persisted-table-state"
+import { useNewParam } from "@/hooks/use-sales-new-param"
+import { sellingLineKeys } from "@/lib/query-keys"
+import type { Selling } from "@/lib/types/selling"
+import { sellingLineService } from "@/services/selling-line.service"
+import { SELLING_PIVOT_FIELDS, SELLING_PIVOT_PRESETS } from "./pivot-fields"
 
-export default function SellingPage() {
-  const {
-    applied,
-    page,
-    pageSize,
-    setApplied,
-    setPage,
-    setPageSize,
-    isRestored,
-  } = usePersistedTableState("sellings")
-  const params = useMemo(
-    () => ({
-      page,
-      pageSize,
-      search: applied.search || undefined,
-      status: applied.status as "all" | "DRAFT" | "PAID" | "UNPAID",
-      from: applied.dateRange.from,
-      to: applied.dateRange.to,
-    }),
-    [page, pageSize, applied]
+function SellingsContent() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const hub = useEntityHub()
+  const [mode, setMode] = useListMode()
+  const { applied, setApplied, page, pageSize, setPage, setPageSize, isRestored } = usePersistedTableState("sellingLines")
+  const linked = searchParams.get("selling")
+  useNewParam("selling")
+
+  // Old split-view links (`?selling=<id>`) now open the line's own page.
+  useEffect(() => {
+    if (linked) router.replace(`/dashboard/sellings/${linked}`)
+  }, [linked, router])
+
+  // Pivot: every line matching the table's search and column filters.
+  const pivotFilters = useMemo(
+    () => ({ search: applied.search || undefined, columns: columnValues(applied.columns, SELLING_FILTER_FIELDS) }),
+    [applied]
   )
-  const { data, isLoading, error } = useSellings(params, isRestored)
-  const sellings = data?.items ?? []
-  const pagination = data?.pagination ?? {
-    page,
-    pageSize,
-    total: 0,
-    totalPages: 1,
-  }
-
-  if (error) return <ErrorPage message={error.message} />
 
   return (
-    <DashboardPage atmosphere>
+    <DashboardPage>
       <DashboardPageHeader
-        title="Customer invoices"
-        description="Customer invoices built from shipment costing markup. Create invoices from a shipment detail page."
+        className="mb-5 lg:mb-6"
+        title="Selling"
+        description="Every charge to a customer, across all jobs. Charges are usually added from a sales job."
+        action={
+          <PermissionGate resource="sellings" action="create" fallback={null}>
+            <Button onClick={() => hub.create("selling")}>
+              <IconPlus className="size-4" />
+              New selling
+            </Button>
+          </PermissionGate>
+        }
       />
-      <DashboardPageCard>
-        {!isRestored || isLoading ? (
-          <TableSkeleton />
-        ) : (
-          <DataTable
-            columns={columns}
-            data={sellings}
-            page={pagination.page}
-            pageSize={pagination.pageSize}
-            totalPages={pagination.totalPages}
-            totalRows={pagination.total}
-            applied={applied}
-            onApply={setApplied}
-            onPageChange={setPage}
-            onPageSizeChange={setPageSize}
-          />
-        )}
-      </DashboardPageCard>
+      <ListModeTabs mode={mode} onChange={setMode} label="Selling view" />
+      {!isRestored || linked ? (
+        <TableSkeleton />
+      ) : (
+        <DashboardPageCard>
+          {mode === "pivot" ? (
+            <ListPivot<Selling>
+              noun="selling lines"
+              queryKey={[...sellingLineKeys.lists(), "pivot", pivotFilters]}
+              fetchPage={(page, size) => sellingLineService.getAll({ ...pivotFilters, page, pageSize: size })}
+              activeFilters={(pivotFilters.search ? 1 : 0) + Object.keys(pivotFilters.columns ?? {}).length}
+              fields={SELLING_PIVOT_FIELDS}
+              storageKey="sellings"
+              presets={SELLING_PIVOT_PRESETS}
+              getRowLabel={(row) => (row.sales ? `${row.sellingDescription} · ${row.sales.salesNumber}` : row.sellingDescription)}
+              onOpenRecord={(row) => hub.openView("selling", row.id, row.sellingDescription)}
+            />
+          ) : (
+            <SellingTable
+              applied={applied}
+              onApply={setApplied}
+              page={page}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          )}
+        </DashboardPageCard>
+      )}
     </DashboardPage>
+  )
+}
+
+export default function SellingsPage() {
+  return (
+    <Suspense fallback={null}>
+      <SellingsContent />
+    </Suspense>
   )
 }

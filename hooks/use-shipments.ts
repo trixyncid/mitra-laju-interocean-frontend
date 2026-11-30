@@ -32,7 +32,7 @@ export const useCreateShipment = () => {
         mutationFn: shipmentsService.create,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: shipmentKeys.all });
-            toast.success("Shipment created successfully");
+            toast.success("Shipment created");
         },
     });
 }
@@ -59,7 +59,7 @@ export const useCreateShipmentWithOperational = () => {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: shipmentKeys.all })
-            toast.success("Shipment created successfully")
+            toast.success("Shipment created")
         },
     })
 }
@@ -71,7 +71,7 @@ export const useUpdateShipment = () => {
         mutationFn: ({ id, shipment }: { id: string, shipment: Partial<Shipment> }) => shipmentsService.update(id, shipment),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: shipmentKeys.all });
-            toast.success("Shipment updated successfully");
+            toast.success("Shipment updated");
         },
     });
 }
@@ -83,7 +83,7 @@ export const useDeleteShipment = () => {
         mutationFn: shipmentsService.delete,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: shipmentKeys.all });
-            toast.success("Shipment deleted successfully");
+            toast.success("Shipment deleted");
         },
     });
 }
@@ -95,7 +95,7 @@ export const useCreateShipmentOperational = (shipmentId: string) => {
         mutationFn: ({ shipmentId, shipmentOperational }: { shipmentId: string, shipmentOperational: unknown }) => shipmentsService.createShipmentOperational(shipmentId, shipmentOperational),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: shipmentKeys.all });
-            toast.success("Shipment operational created successfully");
+            toast.success("Route and booking details added");
         },
     });
 }
@@ -122,7 +122,7 @@ export const useUpdateShipmentWithOperational = (shipmentId: string) => {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: shipmentKeys.all })
-            toast.success("Shipment updated successfully")
+            toast.success("Shipment updated")
         },
     })
 }
@@ -134,7 +134,7 @@ export const useUpdateShipmentOperational = (shipmentId: string) => {
         mutationFn: ({ shipmentId, id, shipmentOperational }: { shipmentId: string, id: string, shipmentOperational: unknown }) => shipmentsService.updateShipmentOperational(shipmentId, id, shipmentOperational),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: shipmentKeys.all });
-            toast.success("Shipment operational updated successfully");
+            toast.success("Route and booking details updated");
         },
     });
 }
@@ -146,7 +146,7 @@ export const useDeleteShipmentOperational = (shipmentId: string) => {
         mutationFn: ({ shipmentId, id }: { shipmentId: string, id: string }) => shipmentsService.deleteShipmentOperational(shipmentId, id),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: shipmentKeys.all });
-            toast.success("Shipment operational deleted successfully");
+            toast.success("Route and booking details removed");
         },
     });
 }
@@ -167,7 +167,7 @@ export const useCreateShipmentOperationalContainer = (shipmentId: string) => {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: shipmentKeys.all });
             queryClient.invalidateQueries({ queryKey: ["shipmentOperationalContainers"] });
-            toast.success("Shipment operational container created successfully");
+            toast.success("Container added");
         },
     });
 }
@@ -180,7 +180,7 @@ export const useUpdateShipmentOperationalContainer = (shipmentId: string) => {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: shipmentKeys.all });
             queryClient.invalidateQueries({ queryKey: ["shipmentOperationalContainers"] });
-            toast.success("Shipment operational container updated successfully");
+            toast.success("Container updated");
         },
     });
 }
@@ -193,7 +193,7 @@ export const useDeleteShipmentOperationalContainer = (shipmentId: string) => {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: shipmentKeys.all });
             queryClient.invalidateQueries({ queryKey: ["shipmentOperationalContainers"] });
-            toast.success("Shipment operational container deleted successfully");
+            toast.success("Container removed");
         },
     });
 }
@@ -205,7 +205,7 @@ export const useCreateShipmentOperationalAttachment = (shipmentId: string) => {
         mutationFn: ({ shipmentId, shipmentOperationalAttachment }: { shipmentId: string, shipmentOperationalAttachment: FormData }) => shipmentsService.createShipmentOperationalAttachment(shipmentId, shipmentOperationalAttachment),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: shipmentKeys.detail(shipmentId) });
-            toast.success("Shipment operational attachment created successfully");
+            toast.success("Attachment uploaded");
         },
     });
 }
@@ -217,7 +217,7 @@ export const useUpdateShipmentOperationalAttachment = (shipmentId: string) => {
         mutationFn: ({ shipmentId, id, shipmentOperationalAttachment }: { shipmentId: string, id: string, shipmentOperationalAttachment: unknown }) => shipmentsService.updateShipmentOperationalAttachment(shipmentId, id, shipmentOperationalAttachment),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: shipmentKeys.detail(shipmentId) });
-            toast.success("Shipment operational attachment updated successfully");
+            toast.success("Attachment updated");
         },
     });
 }
@@ -229,7 +229,7 @@ export const useDeleteShipmentOperationalAttachment = (shipmentId: string) => {
         mutationFn: ({ shipmentId, id }: { shipmentId: string, id: string }) => shipmentsService.deleteShipmentOperationalAttachment(shipmentId, id),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: shipmentKeys.detail(shipmentId) });
-            toast.success("Shipment operational attachment deleted successfully");
+            toast.success("Attachment deleted");
         },
     });
 }

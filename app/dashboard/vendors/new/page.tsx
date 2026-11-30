@@ -1,11 +1,8 @@
 "use client"
 
-import Link from "next/link"
-import { IconArrowLeft } from "@tabler/icons-react"
+import { BackLink } from "@/components/layout/back-link"
 
 import VendorForm from "@/components/forms/vendor-form"
-import { VendorCreateSidebar } from "@/components/vendor-create-sidebar"
-import { Button } from "@/components/ui/button"
 import {
   DashboardPage,
   DashboardPageCard,
@@ -15,28 +12,16 @@ import { PermissionGate } from "@/components/permission-gate"
 
 export default function NewVendorPage() {
   return (
-    <PermissionGate resource="masterData" write>
+    <PermissionGate module="VENDOR" action="create">
       <DashboardPage atmosphere>
+        <BackLink href="/dashboard/vendors">Back to vendors</BackLink>
         <DashboardPageHeader
-          title="Add Vendor"
-          description="Create a new vendor profile with code, name, shipment type, and tax details."
-          action={
-            <Button variant="outline" asChild>
-              <Link href="/dashboard/vendors">
-                <IconArrowLeft className="size-4" />
-                Back to vendors
-              </Link>
-            </Button>
-          }
+          title="New vendor"
+          description="After you save, you can add their offices and contacts."
         />
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(280px,360px)_1fr]">
-          <aside className="lg:sticky lg:top-6">
-            <VendorCreateSidebar />
-          </aside>
-          <DashboardPageCard>
-            <VendorForm mode="create" />
-          </DashboardPageCard>
-        </div>
+        <DashboardPageCard className="max-w-3xl">
+          <VendorForm mode="create" />
+        </DashboardPageCard>
       </DashboardPage>
     </PermissionGate>
   )

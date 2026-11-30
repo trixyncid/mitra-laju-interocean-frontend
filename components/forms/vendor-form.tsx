@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import type { Vendor } from "@/app/dashboard/vendors/columns"
 import { ActiveStatusField } from "@/components/forms/active-status-field"
 import { ShipmentTypeField } from "@/components/forms/shipment-type-field"
+import { VendorServicesField } from "@/components/forms/vendor-services-field"
 import { Button } from "@/components/ui/button"
 import { TextField } from "@/components/ui/text-field"
 import { useCreateVendor, useUpdateVendor } from "@/hooks/use-vendors"
@@ -18,6 +19,12 @@ import {
 import { sameShipmentTypes } from "@/lib/shipment-types"
 import { zodOnChange } from "@/lib/zod-form"
 import { toast } from "sonner"
+
+const serviceIdsOf = (vendor?: Vendor) => vendor?.services?.map((service) => service.id) ?? []
+
+function sameIds(a: string[], b: string[]) {
+  return a.length === b.length && a.every((id) => b.includes(id))
+}
 
 export default function VendorForm({
   mode,
@@ -37,6 +44,7 @@ export default function VendorForm({
       vendorName: vendor?.vendorName ?? "",
       npwp: vendor?.npwp ?? "",
       shipmentTypes: vendor?.shipmentTypes ?? [],
+      serviceIds: serviceIdsOf(vendor),
       isActive: vendor?.isActive ?? true,
     },
     onSubmit: async ({ value }) => {
@@ -47,6 +55,7 @@ export default function VendorForm({
             vendorCode: value.vendorCode,
             npwp: value.npwp,
             shipmentTypes: value.shipmentTypes,
+            serviceIds: value.serviceIds,
             isActive: value.isActive,
           },
           {
@@ -70,6 +79,7 @@ export default function VendorForm({
         npwp: value.npwp,
         isActive: value.isActive,
         shipmentTypes: value.shipmentTypes,
+        serviceIds: value.serviceIds,
       }
 
       const hasChanges =
@@ -77,6 +87,7 @@ export default function VendorForm({
         next.vendorCode !== vendor.vendorCode ||
         next.npwp !== (vendor.npwp ?? "") ||
         !sameShipmentTypes(value.shipmentTypes, vendor.shipmentTypes) ||
+        !sameIds(value.serviceIds, serviceIdsOf(vendor)) ||
         next.isActive !== vendor.isActive
 
       if (!hasChanges) {
@@ -102,8 +113,8 @@ export default function VendorForm({
         </h2>
         <p className="text-sm text-muted-foreground">
           {mode === "create"
-            ? "Set up a new vendor with code, name, shipment type, and tax information."
-            : "Update vendor profile information and active status."}
+            ? "Fill in the boxes below. Boxes marked * must be filled."
+            : "Change the details and press Save changes."}
         </p>
       </div>
 
@@ -123,7 +134,7 @@ export default function VendorForm({
         >
           {(field) => (
             <TextField
-              label="Vendor Code"
+              label="Vendor code"
               required
               id={field.name}
               name={field.name}
@@ -142,7 +153,7 @@ export default function VendorForm({
         >
           {(field) => (
             <TextField
-              label="Vendor Name"
+              label="Vendor name"
               required
               id={field.name}
               name={field.name}
@@ -170,10 +181,21 @@ export default function VendorForm({
           )}
         </form.Field>
 
+        <form.Field name="serviceIds">
+          {(field) => (
+            <VendorServicesField
+              id={field.name}
+              value={field.state.value}
+              current={vendor?.services}
+              onValueChange={(nextValue) => field.handleChange(nextValue)}
+            />
+          )}
+        </form.Field>
+
         <form.Field name="npwp">
           {(field) => (
             <TextField
-              label="NPWP"
+              label="Tax ID (NPWP)"
               id={field.name}
               name={field.name}
               value={field.state.value}
@@ -225,6 +247,7 @@ export default function VendorForm({
                   vendorName: vendor?.vendorName ?? "",
                   npwp: vendor?.npwp ?? "",
                   shipmentTypes: vendor?.shipmentTypes ?? [],
+                  serviceIds: serviceIdsOf(vendor),
                   isActive: vendor?.isActive ?? true,
                 })
               }

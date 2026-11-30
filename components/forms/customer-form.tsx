@@ -106,8 +106,8 @@ export default function CustomerForm({
         </h2>
         <p className="text-sm text-muted-foreground">
           {mode === "create"
-            ? "Set up a new customer with code, name, shipment type, and tax information."
-            : "Update customer profile information and active status."}
+            ? "Fill in the boxes below. Boxes marked * must be filled."
+            : "Change the details and press Save changes."}
         </p>
       </div>
 
@@ -127,7 +127,7 @@ export default function CustomerForm({
         >
           {(field) => (
             <TextField
-              label="Customer Code"
+              label="Customer code"
               required
               id={field.name}
               name={field.name}
@@ -146,7 +146,7 @@ export default function CustomerForm({
         >
           {(field) => (
             <TextField
-              label="Customer Name"
+              label="Customer name"
               required
               id={field.name}
               name={field.name}
@@ -191,7 +191,7 @@ export default function CustomerForm({
         <form.Field name="npwp">
           {(field) => (
             <TextField
-              label="NPWP"
+              label="Tax ID (NPWP)"
               id={field.name}
               name={field.name}
               value={field.state.value}

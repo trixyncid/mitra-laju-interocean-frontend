@@ -1,42 +1,31 @@
 "use client"
 
-import Link from "next/link"
-import { IconArrowLeft } from "@tabler/icons-react"
+import { Suspense } from "react"
+import { BackLink } from "@/components/layout/back-link"
+import { useSearchParams } from "next/navigation"
 
 import ShipmentCreateForm from "@/components/forms/shipment-create-form"
-import { ShipmentCreateSidebar } from "@/components/shipment-create-sidebar"
-import { Button } from "@/components/ui/button"
-import {
-  DashboardPage,
-  DashboardPageCard,
-  DashboardPageHeader,
-} from "@/components/layout/dashboard-page"
+import { DashboardPage, DashboardPageHeader } from "@/components/layout/dashboard-page"
 import { PermissionGate } from "@/components/permission-gate"
+
+/** `?vesselId=` (from a voyage's Quick Add) preselects the vessel. */
+function NewShipmentForm() {
+  const vesselId = useSearchParams().get("vesselId") ?? undefined
+  return <ShipmentCreateForm key={vesselId ?? "none"} initialVesselId={vesselId} />
+}
 
 export default function NewShipmentPage() {
   return (
-    <PermissionGate resource="shipments" write>
+    <PermissionGate resource="shipments" action="create">
       <DashboardPage atmosphere>
+        <BackLink href="/dashboard/shipments">Back to shipments</BackLink>
         <DashboardPageHeader
-          title="Add Shipment"
-          description="Create a shipment with customer details and operational route in one step."
-          action={
-            <Button variant="outline" asChild>
-              <Link href="/dashboard/shipments">
-                <IconArrowLeft className="size-4" />
-                Back to shipments
-              </Link>
-            </Button>
-          }
+          title="New shipment"
+          description="Four short steps. The booking card fills in as you type, so you can check everything before you save."
         />
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(280px,360px)_1fr]">
-          <aside className="lg:sticky lg:top-6">
-            <ShipmentCreateSidebar />
-          </aside>
-          <DashboardPageCard>
-            <ShipmentCreateForm />
-          </DashboardPageCard>
-        </div>
+        <Suspense fallback={null}>
+          <NewShipmentForm />
+        </Suspense>
       </DashboardPage>
     </PermissionGate>
   )

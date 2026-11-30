@@ -35,10 +35,9 @@ export function DataTablePagination<TData>({
             }}
           >
             <SelectTrigger
-              size="sm"
               className={cn(
                 glassControl,
-                "h-8 min-w-[4.5rem] gap-1 rounded-md py-0 pl-2.5 pr-7"
+                "min-w-[4.5rem] gap-1 py-0 pl-4 pr-7"
               )}
             >
               <SelectValue placeholder={table.getState().pagination.pageSize} />
@@ -62,7 +61,7 @@ export function DataTablePagination<TData>({
             <Button
                 variant="outline"
                 size="icon"
-                className={cn(glassControl, "hidden size-8 lg:flex")}
+                className={cn(glassControl, "hidden lg:flex")}
                 onClick={() => table.setPageIndex(0)}
                 disabled={!table.getCanPreviousPage()}
             >
@@ -72,7 +71,7 @@ export function DataTablePagination<TData>({
             <Button
                 variant="outline"
                 size="icon"
-                className={cn(glassControl, "size-8")}
+                className={glassControl}
                 onClick={() => table.previousPage()}
                 disabled={!table.getCanPreviousPage()}
             >
@@ -82,7 +81,7 @@ export function DataTablePagination<TData>({
             <Button
                 variant="outline"
                 size="icon"
-                className={cn(glassControl, "size-8")}
+                className={glassControl}
                 onClick={() => table.nextPage()}
                 disabled={!table.getCanNextPage()}
             >
@@ -92,7 +91,7 @@ export function DataTablePagination<TData>({
             <Button
                 variant="outline"
                 size="icon"
-                className={cn(glassControl, "hidden size-8 lg:flex")}
+                className={cn(glassControl, "hidden lg:flex")}
                 onClick={() => table.setPageIndex(table.getPageCount() - 1)}
                 disabled={!table.getCanNextPage()}
             >

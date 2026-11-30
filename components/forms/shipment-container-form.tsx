@@ -34,7 +34,9 @@ export default function ShipmentContainerForm({
     containerTypeId,
     shipmentOperationalId,
     shipmentId,
-    id
+    id,
+    hideEdit = false,
+    hideDelete = false,
 }: {
     mode: "edit" | "create",
     containerNumber: string | undefined,
@@ -44,6 +46,10 @@ export default function ShipmentContainerForm({
     shipmentOperationalId?: string | undefined,
     shipmentId?: string | undefined,
     id?: string | undefined,
+    /** Hide the edit button (the role may only delete). */
+    hideEdit?: boolean
+    /** Hide the delete button (the role may only edit). */
+    hideDelete?: boolean
 }) {
     const [ open, setOpen ] = useState(false)
     const [ openDelete, setOpenDelete ] = useState(false)
@@ -131,9 +137,11 @@ export default function ShipmentContainerForm({
     return (
         <div className="flex items-center gap-x-2">
             <Dialog open={open} onOpenChange={setOpen}>
+                {mode === "edit" && hideEdit ? null : (
                 <DialogTrigger asChild>
-                    { mode === "edit" ? <Button variant="outline" size="icon"><IconPencil /></Button> : <Button variant="outline"><IconPlus /> Container</Button>}
+                    { mode === "edit" ? <Button variant="ghost" size="icon"><IconPencil /></Button> : <Button variant="outline"><IconPlus /> Container</Button>}
                 </DialogTrigger>
+                )}
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>{mode === "edit" ? "Edit Shipment Container": "Create New Shipment Container"}</DialogTitle>
@@ -240,13 +248,13 @@ export default function ShipmentContainerForm({
                             </form.Field>
                         </div>
                         <DialogFooter>
-                        <Button type="submit" disabled={ mode === "create" ? createShipmentOperationalContainer.isPending : false || mode === "edit" ? updateShipmentOperationalContainer.isPending : false}>{ mode === "edit" ? (updateShipmentOperationalContainer.isPending ? "Updating..." : "Save Changes") : (createShipmentOperationalContainer.isPending ? "Creating..." : "Create")}</Button>
+                        <Button type="submit" disabled={ mode === "create" ? createShipmentOperationalContainer.isPending : false || mode === "edit" ? updateShipmentOperationalContainer.isPending : false}>{ mode === "edit" ? (updateShipmentOperationalContainer.isPending ? "Updating..." : "Save changes") : (createShipmentOperationalContainer.isPending ? "Adding..." : "Add container")}</Button>
                         </DialogFooter>
                     </form>
                 </DialogContent>
             </Dialog>
 
-            { mode === "edit" ? (
+            { mode === "edit" && !hideDelete ? (
                 <Dialog open={openDelete} onOpenChange={(next) => { if (deleteShipmentOperationalContainer.isPending) return; setOpenDelete(next) }}>
                     <DialogTrigger asChild>
                         <Button variant="ghost" size="icon"><IconTrash className="text-[var(--mli-on-error-container)] hover:bg-[var(--mli-error-container)]" /></Button>
@@ -270,7 +278,7 @@ export default function ShipmentContainerForm({
                                 }}
                             />
                             <DialogClose asChild>
-                                <Button variant="secondary" disabled={deleteShipmentOperationalContainer.isPending}>Cancel</Button>
+                                <Button variant="outline" disabled={deleteShipmentOperationalContainer.isPending}>Cancel</Button>
                             </DialogClose>
                         </DialogFooter>
                     </DialogContent>
