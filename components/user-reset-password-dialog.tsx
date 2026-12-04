@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useResetPassword } from "@/hooks/use-users"
+import { toastMutationError } from "@/lib/mutation-error"
 import { generateTemporaryPassword } from "@/lib/temporary-password"
 
 export default function UserResetPasswordDialog({
@@ -48,6 +49,7 @@ export default function UserResetPasswordDialog({
         onSuccess: () => {
           setTemporaryPassword(password)
         },
+        onError: toastMutationError,
       }
     )
   }
