@@ -11,6 +11,7 @@ import { authClient } from "@/lib/auth-client"
 import { resolveRoleHomePathAfterAuth } from "@/lib/role-home"
 import { loginEmailSchema, loginPasswordSchema } from "@/lib/schemas/login"
 import { zodOnChange } from "@/lib/zod-form"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 
 const INVALID_CREDENTIALS_MESSAGE = "Invalid email or password"
@@ -226,6 +227,12 @@ export function LoginForm({
             />
           )}
         </form.Field>
+        <Link
+          href="/forgot-password"
+          className="-mt-2 self-end text-sm font-medium text-muted-foreground hover:text-foreground hover:underline"
+        >
+          Forgot password?
+        </Link>
         <Button
           type="submit"
           disabled={isSubmitting}
