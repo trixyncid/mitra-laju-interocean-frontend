@@ -20,6 +20,12 @@ import {
     toServiceLineDrafts,
     toServiceLinePayload,
 } from "@/components/forms/shipment-services-field"
+import {
+    ShipmentContainersField,
+    toContainerLineDrafts,
+    toContainerLinePayload,
+} from "@/components/forms/shipment-containers-field"
+import type { ShipmentOperationalContainer } from "@/lib/types/entity-details"
 import { Button } from "@/components/ui/button"
 import { DatePicker } from "@/components/ui/date-picker"
 import {
@@ -90,6 +96,7 @@ export default function ShipmentOperationalForm({
     blNumber,
     bookingNumber,
     services,
+    containers,
     remarks,
     customerCodeId,
     customerShipperId,
@@ -110,6 +117,7 @@ export default function ShipmentOperationalForm({
     blNumber: string | undefined
     bookingNumber: string | undefined
     services?: ShipmentServiceLine[]
+    containers?: ShipmentOperationalContainer[]
     remarks: string | undefined
     customerCodeId: string
     customerShipperId: string | undefined
@@ -169,6 +177,7 @@ export default function ShipmentOperationalForm({
             blNumber: blNumber ?? "",
             bookingNumber: bookingNumber ?? "",
             services: toServiceLineDrafts(services),
+            containers: toContainerLineDrafts(containers),
             remarks: remarks ?? "",
         },
         onSubmit: async ({ value }) => {
@@ -191,6 +200,7 @@ export default function ShipmentOperationalForm({
                 blNumber: value.blNumber,
                 bookingNumber: value.bookingNumber,
                 services: toServiceLinePayload(value.services),
+                containers: toContainerLinePayload(value.containers),
                 remarks: value.remarks.trim() === "" ? (mode === "create" ? undefined : null) : value.remarks,
             }
 
@@ -785,6 +795,26 @@ export default function ShipmentOperationalForm({
                                         )}
                                     </form.Field>
                                 </div>
+                            </section>
+
+                            <section className="space-y-4">
+                                {mode === "edit" ? (
+                                    <div>
+                                        <h2 className="text-headline-md font-semibold">Containers</h2>
+                                        <p className="text-sm text-muted-foreground">
+                                            Add, change, or remove the containers on this shipment.
+                                        </p>
+                                    </div>
+                                ) : null}
+                                <form.Field name="containers">
+                                    {(field) => (
+                                        <ShipmentContainersField
+                                            value={field.state.value}
+                                            onChange={(next) => field.handleChange(next)}
+                                            enabled={open}
+                                        />
+                                    )}
+                                </form.Field>
                             </section>
                         </div>
 

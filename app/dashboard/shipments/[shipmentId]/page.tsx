@@ -226,6 +226,7 @@ export default function ShipmentDetailPage({
             blNumber={operational.blNumber ?? undefined}
             bookingNumber={operational.bookingNumber ?? undefined}
             services={operational.services}
+            containers={operational.shipmentOperationalContainers}
             remarks={operational.remarks ?? undefined}
             customerCodeId={data.customerCodeId}
             customerShipperId={data.customerShipperId}

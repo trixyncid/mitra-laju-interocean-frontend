@@ -194,6 +194,7 @@ export function ShipmentDetailPanel({
         blNumber={op.blNumber ?? undefined}
         bookingNumber={op.bookingNumber ?? undefined}
         services={op.services}
+        containers={op.shipmentOperationalContainers}
         remarks={op.remarks ?? undefined}
         customerCodeId={data.customerCodeId}
         customerShipperId={data.customerShipperId}

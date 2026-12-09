@@ -21,7 +21,7 @@ export default function NewShipmentPage() {
         <BackLink href="/dashboard/shipments">Back to shipments</BackLink>
         <DashboardPageHeader
           title="New shipment"
-          description="Four short steps. The booking card fills in as you type, so you can check everything before you save."
+          description="Five short steps. The booking card fills in as you type, so you can check everything before you save."
         />
         <Suspense fallback={null}>
           <NewShipmentForm />
