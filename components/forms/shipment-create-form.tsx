@@ -23,6 +23,11 @@ import {
   useServiceOptions,
   type ServiceLineDraft,
 } from "@/components/forms/shipment-services-field"
+import {
+  ShipmentContainersField,
+  toContainerLinePayload,
+  type ContainerLineDraft,
+} from "@/components/forms/shipment-containers-field"
 import { QuickAddVesselDialog } from "@/components/forms/quick-add-vessel-dialog"
 import { Button } from "@/components/ui/button"
 import { DatePicker } from "@/components/ui/date-picker"
@@ -130,6 +135,7 @@ export default function ShipmentCreateForm({ initialVesselId }: { initialVesselI
       blNumber: "",
       bookingNumber: "",
       services: [] as ServiceLineDraft[],
+      containers: [] as ContainerLineDraft[],
       remarks: "",
     },
     onSubmit: async ({ value }) => {
@@ -154,6 +160,7 @@ export default function ShipmentCreateForm({ initialVesselId }: { initialVesselI
             blNumber: value.blNumber,
             bookingNumber: value.bookingNumber,
             services: toServiceLinePayload(value.services),
+            containers: toContainerLinePayload(value.containers),
             remarks: value.remarks.trim() === "" ? undefined : value.remarks,
           },
         },
@@ -316,6 +323,8 @@ export default function ShipmentCreateForm({ initialVesselId }: { initialVesselI
     values.services.some((line) => line.serviceId),
   ].filter(Boolean).length
 
+  const containerCount = toContainerLinePayload(values.containers).length
+
   const steps: FlowStep[] = [
     {
       id: "step-customer",
@@ -342,6 +351,12 @@ export default function ShipmentCreateForm({ initialVesselId }: { initialVesselI
       title: "Booking details",
       state: bookingFilled === 3 ? "done" : "optional",
       detail: `${bookingFilled} of 3 added`,
+    },
+    {
+      id: "step-containers",
+      title: "Containers",
+      state: containerCount > 0 ? "done" : "optional",
+      detail: containerCount > 0 ? `${containerCount} added` : "None yet",
     },
     {
       id: "step-review",
@@ -834,11 +849,30 @@ export default function ShipmentCreateForm({ initialVesselId }: { initialVesselI
           </FlowSection>
 
           <FlowSection
-            id="step-review"
+            id="step-containers"
             step={4}
+            title="Containers"
+            hint="Add the containers if you know them, or fill them in later."
+            state={steps[3].state}
+            meta={containerCount > 0 ? `${containerCount} added` : undefined}
+          >
+            <form.Field name="containers">
+              {(field) => (
+                <ShipmentContainersField
+                  value={field.state.value}
+                  onChange={(next) => field.handleChange(next)}
+                  enabled
+                />
+              )}
+            </form.Field>
+          </FlowSection>
+
+          <FlowSection
+            id="step-review"
+            step={5}
             title="Review & save"
             hint="Pick the status, add a note if needed, then check the booking card."
-            state={steps[3].state}
+            state={steps[4].state}
           >
             <div className="space-y-5">
               <form.Field name="status">

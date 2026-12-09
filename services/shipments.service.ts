@@ -32,6 +32,13 @@ export type CreateShipmentOperationalInput = {
     loadingLocationId?: string;
     unloadingLocationId?: string;
     services?: { serviceId: string; vendorId: string | null }[];
+    containers?: {
+        id?: string;
+        containerNumber: string | null;
+        sealNumber: string | null;
+        containerSizeId: string | null;
+        containerTypeId: string | null;
+    }[];
     remarks?: string;
 };
 
