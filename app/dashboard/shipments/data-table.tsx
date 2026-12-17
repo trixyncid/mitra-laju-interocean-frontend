@@ -80,7 +80,7 @@ export function DataTable({
     [page, pageSize]
   )
   const columnVisibility = useMemo(
-    () => ({ updatedBy: showModifiedBy, updatedAt: showModifiedBy }),
+    () => ({ updatedBy: showModifiedBy }),
     [showModifiedBy]
   )
 
@@ -176,7 +176,7 @@ export function DataTable({
                 checked={showModifiedBy}
                 onCheckedChange={(checked) => setShowModifiedBy(checked === true)}
                 />
-              Show last modified
+              Show modified by
             </label>
             <ShipmentSortMenu
               value={applied.sort}

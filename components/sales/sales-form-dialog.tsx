@@ -15,6 +15,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { FieldDescription } from "@/components/ui/field"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useCustomerSearch } from "@/hooks/use-customer-search"
 import { useCreateSales, useUpdateSales } from "@/hooks/use-sales"
 import { shipmentReference } from "@/lib/shipment-reference"
@@ -42,13 +44,28 @@ type FormState = {
   salesType: SalesType
   shipment: SalesShipment | null
   customerId: string
+  salesMonth: string
 }
+
+const MONTH_NAMES = Array.from({ length: 12 }, (_, index) =>
+  new Date(Date.UTC(2000, index, 1)).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" })
+)
+const YEARS_BACK = 5
+
+/** Current year and month in Jakarta time, as the server numbers jobs. */
+function jakartaNow() {
+  const [year, month] = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }).split("-").map(Number)
+  return { year, month }
+}
+
+const toSalesMonth = (year: number, month: number) => `${year}-${String(month).padStart(2, "0")}`
 
 function initialState(sales?: Sales, defaultShipment?: SalesShipment): FormState {
   return {
     salesType: sales?.salesType ?? "SHIPMENT",
     shipment: sales?.shipment ?? defaultShipment ?? null,
     customerId: sales?.customerId ?? defaultShipment?.customerCodeId ?? NONE,
+    salesMonth: toSalesMonth(jakartaNow().year, jakartaNow().month),
   }
 }
 
@@ -83,6 +100,15 @@ export function SalesFormDialog({
   const updateSales = useUpdateSales()
   const pending = createSales.isPending || updateSales.isPending
   const customersQuery = useCustomerSearch(customerSearch, open)
+
+  const now = jakartaNow()
+  const [selectedYear, selectedMonth] = values.salesMonth.split("-").map(Number)
+  // Switching to this year with a later month picked snaps back to this month.
+  const setPeriod = (year: number, month: number) =>
+    setValues((current) => ({
+      ...current,
+      salesMonth: toSalesMonth(year, year === now.year ? Math.min(month, now.month) : month),
+    }))
 
   const isShipment = values.salesType === "SHIPMENT"
   const releasing = mode === "edit" && !isShipment && sales?.shipment ? sales.shipment : null
@@ -133,6 +159,7 @@ export function SalesFormDialog({
         salesType: values.salesType,
         ...(isShipment ? { shipmentId: values.shipment!.id } : {}),
         customerId,
+        salesMonth: values.salesMonth,
       })
       onSaved?.(saved)
     } else {
@@ -183,6 +210,52 @@ export function SalesFormDialog({
           }}
           className="space-y-5"
         >
+          {mode === "create" ? (
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium text-foreground">
+                Sales period <span className="text-destructive">*</span>
+              </legend>
+              <div className="grid grid-cols-[1fr_7rem] gap-2 sm:w-80">
+                <Select
+                  value={String(selectedMonth)}
+                  onValueChange={(month) => setPeriod(selectedYear, Number(month))}
+                >
+                  <SelectTrigger aria-label="Month" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MONTH_NAMES.map((name, index) => (
+                      <SelectItem
+                        key={name}
+                        value={String(index + 1)}
+                        // The server rejects future months.
+                        disabled={selectedYear === now.year && index + 1 > now.month}
+                      >
+                        {name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={String(selectedYear)} onValueChange={(year) => setPeriod(Number(year), selectedMonth)}>
+                  <SelectTrigger aria-label="Year" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.from({ length: YEARS_BACK + 1 }, (_, back) => now.year - back).map((year) => (
+                      <SelectItem key={year} value={String(year)}>
+                        {year}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <FieldDescription>
+                The job is numbered in this month and year. Pick an earlier period to record past work. It can&apos;t
+                be changed after saving.
+              </FieldDescription>
+            </fieldset>
+          ) : null}
+
           <fieldset>
             <legend className="mb-2 text-sm font-medium text-foreground">Type</legend>
             <div role="radiogroup" aria-label="Sales type" className="grid gap-2 sm:grid-cols-2">

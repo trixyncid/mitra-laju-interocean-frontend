@@ -28,9 +28,13 @@ import {
 import { NumberField } from "@/components/ui/number-field"
 import { TextField } from "@/components/ui/text-field"
 import { useCreateCosting, useSalesOptions, useUpdateCosting } from "@/hooks/use-costings"
+import { useSales } from "@/hooks/use-sales"
+import { useActiveServices } from "@/hooks/use-services"
 import { useVendorSearch } from "@/hooks/use-entity-searches"
 import { usePermissions } from "@/hooks/use-permissions"
 import type { Costing, CostingInput, CostingSource } from "@/lib/types/costing"
+import type { SalesShipmentService } from "@/lib/types/sales"
+import { vendorLabel } from "@/lib/vendor-label"
 import {
   cn,
   vendorInvoiceInvoiceLineNet,
@@ -46,6 +50,8 @@ type FormState = {
   lineTab: "lookup" | "browse"
   costingDescription: string
   vendorId: string
+  /** "" = no service. */
+  serviceId: string
   salesId: string
   quantity: number | ""
   price: number | ""
@@ -86,6 +92,7 @@ function initialState(costing?: Costing, defaultSalesId?: string): FormState {
     lineTab: "lookup",
     costingDescription: costing?.costingDescription ?? "",
     vendorId: costing?.vendorId ?? "",
+    serviceId: costing?.serviceId ?? "",
     salesId: costing?.salesId ?? defaultSalesId ?? NO_SALES,
     quantity: costing ? Number(costing.quantity) : 1,
     price: costing ? Number(costing.price) : "",
@@ -125,9 +132,15 @@ function draftToBreakdown(line: LineDraft) {
 
 function toPayload(values: FormState): CostingInput {
   const salesId = values.salesId === NO_SALES ? null : values.salesId
+  const serviceId = values.serviceId || null
   if (values.source === "VENDOR_INVOICE") {
     const choice = values.choice!
-    const base = { source: "VENDOR_INVOICE" as const, costingDescription: values.costingDescription.trim() || null, salesId }
+    const base = {
+      source: "VENDOR_INVOICE" as const,
+      costingDescription: values.costingDescription.trim() || null,
+      serviceId,
+      salesId,
+    }
     if (choice.kind === "existing") return { ...base, breakdownId: choice.line.id }
     if (choice.kind === "newLine") {
       return { ...base, newLine: { vendorInvoiceId: choice.invoice.id, breakdown: draftToBreakdown(choice.line) } }
@@ -150,6 +163,7 @@ function toPayload(values: FormState): CostingInput {
     source: "MANUAL",
     costingDescription: values.costingDescription.trim(),
     vendorId: values.vendorId,
+    serviceId,
     salesId,
     quantity: Number(values.quantity),
     price: Number(values.price),
@@ -204,6 +218,12 @@ export function CostingFormDialog({
 
   const vendorsQuery = useVendorSearch(vendorSearch, open && manual, "true")
   const salesQuery = useSalesOptions(salesSearch, open)
+  const servicesQuery = useActiveServices(open)
+  // The job's shipment services are offered as one-click picks.
+  const jobQuery = useSales(open && values.salesId !== NO_SALES ? values.salesId : "")
+  const shipmentServices = jobQuery.data?.shipment?.shipmentOperational?.services ?? []
+  // Label for a vendor filled in from a shipment service, which may not be in the search page.
+  const [pickedVendor, setPickedVendor] = useState<{ value: string; label: string } | null>(null)
 
   const vendorItems = (() => {
     const items =
@@ -213,6 +233,7 @@ export function CostingFormDialog({
           value: vendor.id as string,
           label: vendor.vendorCode ? `${vendor.vendorName} (${vendor.vendorCode})` : vendor.vendorName,
         })) ?? []
+    if (pickedVendor && !items.some((item) => item.value === pickedVendor.value)) items.unshift(pickedVendor)
     // Keep the current vendor selectable even when it isn't in the first search page.
     if (costing?.vendor && !items.some((item) => item.value === costing.vendor.id)) {
       items.unshift({
@@ -224,6 +245,34 @@ export function CostingFormDialog({
     }
     return items
   })()
+
+  const serviceItems = (() => {
+    const items = [
+      { value: "", label: "No service" },
+      ...(servicesQuery.data?.items ?? [])
+        .filter((service) => service.id)
+        .map((service) => ({ value: service.id as string, label: service.serviceName })),
+    ]
+    // A since-deactivated service stays visible on the line that uses it.
+    if (costing?.service && !items.some((item) => item.value === costing.service!.id)) {
+      items.splice(1, 0, { value: costing.service.id, label: costing.service.serviceName })
+    }
+    return items
+  })()
+
+  /** Fills the service and, for manual entry, the vendor booked for it on the shipment. */
+  const pickShipmentService = (line: SalesShipmentService) => {
+    const fillVendor = manual && line.vendor
+    setValues((current) => ({
+      ...current,
+      serviceId: line.serviceId,
+      ...(fillVendor ? { vendorId: line.vendor!.id } : {}),
+    }))
+    if (fillVendor) {
+      setPickedVendor({ value: line.vendor!.id, label: vendorLabel(line.vendor) ?? line.vendor!.vendorName })
+      setErrors((current) => ({ ...current, vendorId: undefined }))
+    }
+  }
 
   const salesItems = (() => {
     const items = [
@@ -260,6 +309,7 @@ export function CostingFormDialog({
 
   const reset = () => {
     setValues(initialState(costing, defaultSalesId))
+    setPickedVendor(null)
     setErrors({})
   }
 
@@ -277,7 +327,7 @@ export function CostingFormDialog({
 
     if (addAnother) {
       // Keep the source, sales job (and for manual entry vendor and taxes): consecutive lines usually share them.
-      setValues((current) => ({ ...current, choice: null, costingDescription: "", price: "", quantity: 1 }))
+      setValues((current) => ({ ...current, choice: null, serviceId: "", costingDescription: "", price: "", quantity: 1 }))
       setErrors({})
     } else {
       setOpen(false)
@@ -408,6 +458,53 @@ export function CostingFormDialog({
               )}
             </div>
           )}
+
+          <div className="space-y-2 sm:col-span-2">
+            {shipmentServices.length ? (
+              <div className="space-y-1.5">
+                <p className="text-sm font-medium text-foreground">Services on this shipment</p>
+                <div role="radiogroup" aria-label="Services on this shipment" className="flex flex-wrap gap-2">
+                  {shipmentServices.map((line) => {
+                    const vendor = vendorLabel(line.vendor)
+                    const active =
+                      values.serviceId === line.serviceId && (!manual || !line.vendor || values.vendorId === line.vendor.id)
+                    return (
+                      <button
+                        key={line.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => pickShipmentService(line)}
+                        className={cn(
+                          "flex max-w-full cursor-pointer flex-col items-start rounded-xl border px-3 py-1.5 text-left transition-colors",
+                          active ? "border-primary bg-secondary" : "border-border hover:border-input hover:bg-muted/60"
+                        )}
+                      >
+                        <span className="text-sm font-medium text-foreground">{line.service.serviceName}</span>
+                        <span className="max-w-[16rem] truncate text-xs text-muted-foreground">{vendor ?? "No vendor yet"}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ) : null}
+            <SearchableCombobox
+              label="Service"
+              description={
+                shipmentServices.length
+                  ? manual
+                    ? "Pick a shipment service above to fill in its vendor, or choose any service. Optional."
+                    : "Pick a shipment service above or choose any service. Optional."
+                  : "Optional — what this cost pays for."
+              }
+              items={serviceItems}
+              value={values.serviceId}
+              onValueChange={(value) => set("serviceId", value)}
+              placeholder="Search service"
+              emptyMessage="No services found"
+              isLoading={servicesQuery.isLoading}
+            />
+          </div>
 
           <div className="sm:col-span-2">
             <TextField

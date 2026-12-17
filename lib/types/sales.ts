@@ -15,6 +15,13 @@ type Amounts = {
 type CustomerRef = { id: string; customerName: string; customerCode: string }
 
 /** The shipment a SHIPMENT job is built around (also a shipment picker option). */
+export type SalesShipmentService = {
+  id: string
+  serviceId: string
+  service: { id: string; serviceName: string }
+  vendor: { id: string; vendorName: string; vendorCode: string } | null
+}
+
 export type SalesShipment = {
   id: string
   status: string
@@ -28,6 +35,10 @@ export type SalesShipment = {
     portDeparture: { portName: string } | null
     portDestination: { portName: string } | null
     vessel: { vesselName: string; voyageNumber: string | null } | null
+    /** Only on shipment-picker options. */
+    shipmentOperationalContainers?: { containerNumber: string | null }[]
+    /** Only on the sales detail: the services booked on the shipment. */
+    services?: SalesShipmentService[]
   } | null
 }
 
@@ -75,6 +86,8 @@ export type SalesInput = {
   customerId?: string | null
   costingIds?: string[]
   sellingIds?: string[]
+  /** `YYYY-MM` the job is numbered in; the server defaults to this month. */
+  salesMonth?: string
 }
 
 export type SalesUpdate = {

@@ -32,6 +32,9 @@ export type Costing = {
   pph23Percentage: number | string
   vendorId: string
   vendor: { id: string; vendorName: string; vendorCode?: string | null }
+  /** What the cost is for, often one of the shipment's services. */
+  serviceId?: string | null
+  service?: { id: string; serviceCode: string; serviceName: string } | null
   salesId?: string | null
   sales?: {
     id: string
@@ -67,6 +70,7 @@ export type ManualCostingInput = {
   vatPercentage: number
   pph23Percentage: number
   vendorId: string
+  serviceId?: string | null
   salesId?: string | null
 }
 
@@ -100,6 +104,7 @@ export type VendorInvoiceCostingInput = {
     breakdown: NewVendorInvoiceLineDraft
   }
   costingDescription?: string | null
+  serviceId?: string | null
   salesId?: string | null
 }
 

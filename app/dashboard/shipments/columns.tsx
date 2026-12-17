@@ -70,6 +70,7 @@ export type Shipment = {
     sales?: ShipmentSalesLink | null
     isActive: boolean
     updatedBy?: string
+    createdAt?: string
     updatedAt?: string
 }
 
@@ -414,9 +415,20 @@ export const columns: ColumnDef<Shipment>[] = [
         )
     },
     {
+        accessorKey: "createdAt",
+        header: () => <ColumnFilterHeader sortKey="latest" label="Created at" />,
+        enableGlobalFilter: false,
+        cell: ({ row }) => (
+            <span className={cn(secondaryText, "whitespace-nowrap")}>{localDate(row.original.createdAt)}</span>
+        )
+    },
+    {
         accessorKey: "updatedAt",
-        header: "Modified at",
-        cell: ({ row }) => <span className={secondaryText}>{localDate(row.original.updatedAt as string)}</span>
+        header: () => <ColumnFilterHeader sortKey="modified" label="Modified at" />,
+        enableGlobalFilter: false,
+        cell: ({ row }) => (
+            <span className={cn(secondaryText, "whitespace-nowrap")}>{localDate(row.original.updatedAt)}</span>
+        )
     },
     {
         ...actionColumn,
