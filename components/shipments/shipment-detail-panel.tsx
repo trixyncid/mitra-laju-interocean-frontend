@@ -36,7 +36,7 @@ import { ShipmentSalesAction } from "@/components/shipments/shipment-sales-actio
 import { cn, localDate } from "@/lib/utils"
 import { shipmentsService } from "@/services/shipments.service"
 
-function Field({
+export function Field({
   label,
   value,
   copy,
@@ -61,7 +61,7 @@ function Field({
   )
 }
 
-function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section className="rounded-xl border border-border p-4">
       <div className="mb-3 flex items-center justify-between gap-3">
@@ -86,7 +86,7 @@ function EmptyNote({ icon: Icon, text, action }: { icon: typeof IconBox; text: s
 }
 
 /** Origin → vessel → destination, with the operational dates along the way. */
-function RouteTimeline({ op }: { op: NonNullable<ShipmentDetail["shipmentOperational"]> }) {
+export function RouteTimeline({ op }: { op: NonNullable<ShipmentDetail["shipmentOperational"]> }) {
   const stops = [
     { label: "Loading in", date: dayMonth(op.loadingInAt), place: op.portDeparture?.portName, sub: op.portDeparture?.portCountry },
     { label: "Loading out", date: dayMonth(op.loadingOutAt), place: vesselLabel(op.vessel) ?? undefined, sub: "Vessel" },

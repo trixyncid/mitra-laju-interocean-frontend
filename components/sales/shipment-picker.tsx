@@ -65,7 +65,7 @@ export function ShipmentPicker({
         <input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search customer, vessel, booking or BL…"
+          placeholder="Search customer, vessel, booking, BL or container…"
           aria-invalid={Boolean(error)}
           className="h-9 w-full rounded-full border border-border bg-card pl-10 pr-9 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:border-input focus:border-input focus:ring-[3px] focus:ring-ring/40 aria-invalid:border-destructive"
         />
@@ -83,6 +83,12 @@ export function ShipmentPicker({
         ) : (
           options.map((shipment) => {
             const checked = value?.id === shipment.id
+            const term = debounced.toLowerCase()
+            const matchedContainers = term
+              ? (shipment.shipmentOperational?.shipmentOperationalContainers ?? [])
+                  .map((container) => container.containerNumber)
+                  .filter((number): number is string => Boolean(number?.toLowerCase().includes(term)))
+              : []
             return (
               <button
                 key={shipment.id}
@@ -103,7 +109,14 @@ export function ShipmentPicker({
                 >
                   {checked ? <IconCheck className="size-4" /> : <IconShip className="size-4" />}
                 </span>
-                <ShipmentSummary shipment={shipment} />
+                <span className="min-w-0 flex-1">
+                  <ShipmentSummary shipment={shipment} className="block" />
+                  {matchedContainers.length ? (
+                    <span className="block truncate text-xs text-foreground">
+                      Container {matchedContainers.join(", ")}
+                    </span>
+                  ) : null}
+                </span>
               </button>
             )
           })

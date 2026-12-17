@@ -46,6 +46,7 @@ import { EntityLink } from "@/components/shipments/entity-link"
 import { ShipmentServiceList } from "@/components/shipments/shipment-service-list"
 import { ShipmentSalesAction } from "@/components/shipments/shipment-sales-action"
 import { ShipmentDeleteButton } from "@/components/shipments/shipment-delete-button"
+import { Field, RouteTimeline, Section } from "@/components/shipments/shipment-detail-panel"
 
 export type ShipmentOperationalContainer = {
     id?: string
@@ -132,25 +133,6 @@ function CountPill({ children }: { children: React.ReactNode }) {
         <span className="inline-flex items-center rounded-md bg-[rgba(var(--mli-tint-rgb),0.4)] px-2.5 py-1 text-xs font-medium text-[var(--mli-primary-container)]">
             {children}
         </span>
-    )
-}
-
-function OverviewField({
-    label,
-    children,
-    className,
-}: {
-    label: string
-    children: React.ReactNode
-    className?: string
-}) {
-    return (
-        <div className={cn("space-y-1.5", className)}>
-            <p className="text-xs font-semibold tracking-[0.05em] text-muted-foreground uppercase">
-                {label}
-            </p>
-            <div className="text-sm font-medium text-foreground">{children}</div>
-        </div>
     )
 }
 
@@ -409,88 +391,67 @@ export default function ShipmentDetailPage({
                         <DashboardPageCard>
                             <SectionIntro
                                 title="Shipment overview"
-                                description="Core route, party, and reference details for this shipment."
+                                description="Where it goes and when, who it's for, and the numbers to quote."
                             />
-                            <div className="grid gap-6 sm:grid-cols-2">
-                                <OverviewField label="Customer">
-                                    <EntityLink type="customer" id={data.customerCodeId} title={data.customerCode.customerName}>
-                                        {`${data.customerCode.customerName} (${data.customerCode.customerCode})`}
-                                    </EntityLink>
-                                </OverviewField>
-                                <OverviewField label="Shipper">
-                                    {data.customerShipper?.name ?? "—"}
-                                </OverviewField>
-                                <OverviewField label="Assigned vessel">
-                                    {vesselLabel(operational.vessel) ? (
-                                        <EntityLink type="vessel" id={operational.vesselId} title={vesselLabel(operational.vessel) ?? undefined}>
-                                            {vesselLabel(operational.vessel)}
-                                        </EntityLink>
-                                    ) : "—"}
-                                </OverviewField>
-                                <OverviewField label="Origin port">
-                                    {formatPort(operational.portDeparture, operational.portDepartureId) ?? (
-                                        <span className="text-muted-foreground" aria-label="Not set">—</span>
-                                    )}
-                                </OverviewField>
-                                <OverviewField label="Destination port">
-                                    {formatPort(operational.portDestination, operational.portDestinationId) ?? (
-                                        <span className="text-muted-foreground" aria-label="Not set">—</span>
-                                    )}
-                                </OverviewField>
-                                <OverviewField label="BL number">
-                                    {operational.blNumber ? (
-                                        operational.blNumber
-                                    ) : (
-                                        <span className="text-muted-foreground" aria-label="Not set">—</span>
-                                    )}
-                                </OverviewField>
-                                <OverviewField label="Booking number">
-                                    {operational.bookingNumber ? (
-                                        operational.bookingNumber
-                                    ) : (
-                                        <span className="text-muted-foreground" aria-label="Not set">—</span>
-                                    )}
-                                </OverviewField>
-                                <OverviewField label="Services" className="sm:col-span-2">
-                                    {operational.services?.length ? (
-                                        <ShipmentServiceList lines={operational.services} className="max-w-xl" />
-                                    ) : (
-                                        <span className="text-muted-foreground" aria-label="Not set">—</span>
-                                    )}
-                                </OverviewField>
-                                <OverviewField label="ETA">
-                                    {operational.eta ? (
-                                        formatCalendarDate(operational.eta)
-                                    ) : (
-                                        <span className="text-muted-foreground" aria-label="Not set">—</span>
-                                    )}
-                                </OverviewField>
-                                <OverviewField label="Loading in at">
-                                    {operational.loadingInAt ? (
-                                        formatCalendarDate(operational.loadingInAt)
-                                    ) : (
-                                        <span className="text-muted-foreground" aria-label="Not set">—</span>
-                                    )}
-                                </OverviewField>
-                                <OverviewField label="Loading out at">
-                                    {operational.loadingOutAt ? (
-                                        formatCalendarDate(operational.loadingOutAt)
-                                    ) : (
-                                        <span className="text-muted-foreground" aria-label="Not set">—</span>
-                                    )}
-                                </OverviewField>
-                                <OverviewField
-                                    label="Remarks"
-                                    className="sm:col-span-2"
-                                >
-                                    {operational.remarks ? (
-                                        <span className="whitespace-pre-wrap font-normal">
-                                            {operational.remarks}
-                                        </span>
-                                    ) : (
-                                        <span className="text-muted-foreground" aria-label="Not set">—</span>
-                                    )}
-                                </OverviewField>
+                            <div className="space-y-4">
+                                <Section title="Route & dates">
+                                    <RouteTimeline op={operational} />
+                                    <dl className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-5">
+                                        <Field label="Origin port" value={formatPort(operational.portDeparture, operational.portDepartureId)} />
+                                        <Field label="Destination port" value={formatPort(operational.portDestination, operational.portDestinationId)} />
+                                        <Field label="Loading in" value={formatCalendarDate(operational.loadingInAt, "")} />
+                                        <Field label="Loading out" value={formatCalendarDate(operational.loadingOutAt, "")} />
+                                        <Field label="ETA" value={formatCalendarDate(operational.eta, "")} />
+                                    </dl>
+                                </Section>
+
+                                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                                    <Section title="Parties">
+                                        <dl className="space-y-4">
+                                            <Field
+                                                label="Customer"
+                                                value={
+                                                    <EntityLink type="customer" id={data.customerCodeId} title={data.customerCode.customerName}>
+                                                        {`${data.customerCode.customerName} (${data.customerCode.customerCode})`}
+                                                    </EntityLink>
+                                                }
+                                            />
+                                            <Field label="Shipper" value={data.customerShipper?.name} />
+                                        </dl>
+                                    </Section>
+
+                                    <Section title="References">
+                                        <dl className="space-y-4">
+                                            <Field label="Booking number" value={operational.bookingNumber} copy={operational.bookingNumber} />
+                                            <Field label="BL number" value={operational.blNumber} copy={operational.blNumber} />
+                                            <Field
+                                                label="Vessel / voyage"
+                                                value={
+                                                    vesselLabel(operational.vessel) ? (
+                                                        <EntityLink type="vessel" id={operational.vesselId} title={vesselLabel(operational.vessel) ?? undefined}>
+                                                            {vesselLabel(operational.vessel)}
+                                                        </EntityLink>
+                                                    ) : null
+                                                }
+                                            />
+                                        </dl>
+                                    </Section>
+
+                                    <Section title="Services">
+                                        {operational.services?.length ? (
+                                            <ShipmentServiceList lines={operational.services} />
+                                        ) : (
+                                            <p className="text-sm text-muted-foreground">No services booked.</p>
+                                        )}
+                                    </Section>
+
+                                </div>
+
+                                <Section title="Remarks">
+                                    <p className={cn("whitespace-pre-wrap text-sm", operational.remarks ? "text-foreground" : "text-muted-foreground")}>
+                                        {operational.remarks || "No remarks."}
+                                    </p>
+                                </Section>
                             </div>
                         </DashboardPageCard>
 

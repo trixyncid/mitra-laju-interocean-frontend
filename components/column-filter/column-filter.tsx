@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { IconArrowDown, IconArrowUp, IconFilter, IconFilterFilled, IconX } from "@tabler/icons-react"
+import { IconArrowDown, IconArrowUp, IconArrowsSort, IconFilter, IconFilterFilled, IconX } from "@tabler/icons-react"
 
 import { ColumnFilterMenu } from "@/components/column-filter/column-filter-menu"
 import type { ColumnFilterField, ColumnSort, FacetValue, FilterEntry } from "@/components/column-filter/types"
@@ -141,7 +141,7 @@ export function ColumnFilterHeader({
     <button
       type="button"
       onClick={isMobile ? () => setOpen(true) : undefined}
-      aria-label={`Filter and sort ${title}${filtered ? " (filtered)" : ""}`}
+      aria-label={`${config ? "Filter and sort" : "Sort"} ${title}${filtered ? " (filtered)" : ""}${sortDir ? ` (sorted ${sortDir === "asc" ? "ascending" : "descending"})` : ""}`}
       title={filtered ? `${title}: ${selected!.map((entry) => entry.label).join(", ")}` : undefined}
       aria-haspopup="dialog"
       className={cn(
@@ -164,6 +164,8 @@ export function ColumnFilterHeader({
       ) : null}
       {sortDir === "asc" ? <IconArrowUp className="size-3.5" aria-hidden /> : null}
       {sortDir === "desc" ? <IconArrowDown className="size-3.5" aria-hidden /> : null}
+      {/* Sort-only headers have no filter icon, so this marks them as clickable. */}
+      {!config && !sortDir ? <IconArrowsSort className="size-3.5 opacity-60" aria-hidden /> : null}
       {config ? (
         filtered ? (
           <IconFilterFilled className="size-3.5" aria-hidden />

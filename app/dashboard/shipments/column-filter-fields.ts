@@ -25,6 +25,7 @@ export const SHIPMENT_SORT_LABELS: Record<string, string> = {
   loading: "Loading out",
   eta: "ETA",
   latest: "Latest",
+  modified: "Modified at",
   etd: "ETD",
 }
 
